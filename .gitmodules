@@ -1,0 +1,7 @@
+[submodule "third_party/iPhUMI"]
+	path = third_party/iPhUMI
+	url = https://github.com/nathaniellaurent/iPhUMI.git
+	branch = team
+[submodule "third_party/i2rt"]
+	path = third_party/i2rt
+	url = https://github.com/i2rt-robotics/i2rt.git

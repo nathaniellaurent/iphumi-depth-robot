@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_policy_evo1_depth"
+version = "0.1.0"
+description = "Evo-1 with wrist depth (point map / point cloud) trained on iPhUMI demos"
+requires-python = ">=3.12,<3.14"   # numpy<2.3, imagecodecs, numcodecs<0.16 have no 3.14 wheels
+dependencies = [
+  # LeRobot, pinned: Evo-1 + datasets + lerobot-train
+  "lerobot[evo1,training] @ git+https://github.com/huggingface/lerobot.git@81b8c5bfdd5591ec59e512cfc7ac6db8151c70ee",
+  # reading iPhUMI's zarr in the converter (JPEG XL codec comes from imagecodecs itself)
+  "zarr==2.18.3",
+  "numcodecs>=0.13,<0.16",
+  "imagecodecs==2025.3.30",
+  # rotations in geometry.py
+  "scipy>=1.14,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+modal = ["modal"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["iphumi_vla*", "lerobot_policy_evo1_depth*", "lerobot_policy_pi0_iphumi*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

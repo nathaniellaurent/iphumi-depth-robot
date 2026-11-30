@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_policy_dp_iphumi"
+version = "0.1.0"
+description = "Diffusion Policy on iPhUMI demos, as a LeRobot plugin (uses iphumi_vla from training/)"
+requires-python = ">=3.12,<3.14"
+# LeRobot, iphumi_vla and the rest come from training/: pip install -e training -e diffusion_policy
+dependencies = []
+
+[project.optional-dependencies]
+# diffusers' DDIM scheduler; without it, src/lerobot_policy_dp_iphumi/schedulers.py uses its own with the same maths
+diffusers = ["diffusers>=0.38.0,<0.40.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["lerobot_policy_dp_iphumi*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

@@ -1,0 +1,68 @@
+# This repository holds code only. Data, results, recordings and checkpoints stay out of git.
+
+# Datasets and results (training/, diffusion_policy/)
+data/
+!training/src/iphumi_vla/data/
+outputs/
+
+# Robot recordings, logs and saved calibrations (robot/)
+runs/
+logs/
+calibration/
+MUJOCO_LOG.TXT
+robot/models/*
+robot/CAD_Files/
+robot/bridge/sim_scene/textures/
+
+# Printed parts' meshes (not public); the stock YAM meshes are links into third_party/i2rt
+robot/yam_umi/meshes/*
+!robot/yam_umi/meshes/base.stl
+!robot/yam_umi/meshes/link1.stl
+!robot/yam_umi/meshes/link2.stl
+!robot/yam_umi/meshes/link3.stl
+!robot/yam_umi/meshes/link4.stl
+!robot/yam_umi/meshes/link5.stl
+!robot/yam_umi/meshes/gripper.stl
+robot/fastumi/meshes/
+
+# Checkpoints, arrays, recordings, pictures (the README's figures and GIFs under docs/ are the exception)
+ckpt_*/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.zarr
+*.zarr.zip
+*.parquet
+*.mp4
+*.mov
+*.jpg
+*.jpeg
+*.png
+*.gif
+!docs/figures/*.png
+!docs/gifs/*.gif
+
+# Python, Node and editor files
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv*/
+node_modules/
+robot/yam_console/web/dist/
+.DS_Store
+.vscode/
+.idea/
+
+# Local settings and secrets
+.env
+.env.*
+.envrc
+.netrc

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tape-in-bowl simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de;
+    --accent: #2f6fdb; --accent-ink: #ffffff; --good: #1f8a4c; --bad: #c0392b; --warn: #b7791f;
+    --code: #f1f1ee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line);
+           background: var(--card); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--good); border-color: #b9dcc7; background: #eef8f2; }
+  .pill.bad { color: var(--bad); border-color: #efc2bc; background: #fdf0ee; }
+  .banner { display: none; margin: 12px 20px 0; padding: 10px 14px; border-radius: 8px; background: #fdf0ee;
+            border: 1px solid #efc2bc; color: var(--bad); }
+  .banner pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12px; color: var(--ink); }
+  .wrap { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 16px 20px 40px; }
+  @media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } .wrap > main { order: -1; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card + .card { margin-top: 14px; }
+  h2 { font-size: 14px; margin: 0 0 10px; font-weight: 600; }
+  h3 { font-size: 12px; margin: 16px 0 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+       color: var(--muted); }
+  h3:first-child { margin-top: 0; }
+  label.f { display: block; margin: 0 0 10px; }
+  label.f > span { display: block; font-weight: 500; margin-bottom: 3px; }
+  label.f small, .hint { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 6px 8px; border: 1px solid #cfcfca; border-radius: 6px; font: inherit; background: #fff; }
+  input[type=number] { width: 120px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > label.f { flex: 1 1 110px; }
+  .unit { display: flex; align-items: center; gap: 6px; }
+  .unit em { font-style: normal; color: var(--muted); }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 8px; }
+  .check input { margin-top: 3px; }
+  .check b { font-weight: 500; }
+  .check small { display: block; color: var(--muted); font-size: 12px; }
+  details.adv summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+  .buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 16px; border-radius: 7px; border: 1px solid #c9c9c4; background: #fff;
+           cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--bad); border-color: #e3aaa2; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  #statusline { color: var(--muted); }
+  #statusline.err { color: var(--bad); }
+  .viewer { margin-top: 12px; background: #202020; border-radius: 8px; overflow: hidden; }
+  .viewer img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 496; }
+  .captions { display: grid; grid-template-columns: 1fr 1fr; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .stat span { display: block; color: var(--muted); font-size: 12px; }
+  .plan { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); min-height: 36px; }
+  .plan.thinking { background: #fff6e5; color: var(--warn); }
+  .stat b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  pre.cmd { background: var(--code); border-radius: 6px; padding: 10px; margin: 0; white-space: pre-wrap;
+            word-break: break-all; font-size: 12px; }
+  pre.log { background: #151515; color: #ddd; border-radius: 6px; padding: 10px; margin: 0; height: 260px;
+            overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  td.good { color: var(--good); font-weight: 600; }
+  td.bad { color: var(--bad); }
+  .empty { color: var(--muted); }
+  .hist { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+  .hist summary { padding: 8px 12px; cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .hist summary .when { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .hist .body { padding: 0 12px 12px; }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .tag.good { background: #eef8f2; color: var(--good); }
+  .tag.bad { background: #fdf0ee; color: var(--bad); }
+  .tag.run { background: #eaf1fd; color: var(--accent); }
+  a { color: var(--accent); }
+  .links a, .links button { margin-right: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tape-in-bowl simulator</h1>
+  <span id="safety" class="pill">Checking for a real robot bridge...</span>
+  <span class="pill">Simulation only: never moves the real arm</span>
+</header>
+<div id="bridgeBanner" class="banner">
+  <b>A real robot bridge is running on this machine, so the panel will not start a simulation.</b>
+  Stop the real bridge first (the simulator refuses to run next to it). Found:
+  <pre id="bridgeList"></pre>
+</div>
+
+<div class="wrap">
+<form id="f" autocomplete="off" onsubmit="return false">
+  <div class="card">
+    <h3>Policy</h3>
+    <label class="f"><span>Policy to run</span>
+      <select name="policy" id="policy"></select>
+      <small id="policyNote"></small>
+    </label>
+    <div class="row">
+      <label class="f"><span>Denoising steps</span>
+        <input type="number" name="denoise_steps" min="1" max="1000" step="1">
+        <small>More steps: smoother plans, slower thinking</small>
+      </label>
+      <label class="f"><span>Smoothing</span>
+        <div class="unit"><input type="number" name="smooth_rows" min="0" max="100" step="1"><em>rows</em></div>
+        <small>Each action is averaged over this many (5 = 0.25 s); 0 = off</small>
+      </label>
+    </div>
+    <label class="f"><span>Policy thinking time</span>
+      <select name="latency_mode" id="latency_mode">
+        <option value="real">As on the real robot (drawn from the real runs)</option>
+        <option value="wall">However long this Mac actually takes</option>
+        <option value="fixed">A fixed time (below)</option>
+      </select>
+      <small id="latencyNote"></small>
+    </label>
+    <label class="f" id="latencyFixed"><span>Fixed thinking time</span>
+      <div class="unit"><input type="number" name="latency_s" min="0" max="5" step="0.01"><em>seconds per plan</em></div>
+    </label>
+  </div>
+
+  <div class="card">
+    <h3>Scene and episodes</h3>
+    <label class="f"><span>Where the tape and bowl are</span>
+      <select name="layout" id="layout"></select>
+      <small id="layoutNote"></small>
+    </label>
+    <label class="check"><input type="checkbox" name="start_from_run">
+      <span><b>Put the arm where that real run started</b>
+      <small>Otherwise the arm starts at the real runs' usual start pose (below)</small></span></label>
+    <div class="row">
+      <label class="f"><span>Episodes</span><input type="number" name="episodes" min="1" max="1000" step="1"></label>
+      <label class="f"><span>Random seed</span><input type="number" name="seed" min="0" step="1">
+        <small>Same seed, same draws</small></label>
+      <label class="f"><span>Length of each episode</span>
+        <div class="unit"><input type="number" name="duration" min="0.5" max="3600" step="1"><em>seconds</em></div>
+        <small>Ends early 2 s after the tape is in the bowl</small></label>
+    </div>
+    <label class="f"><span>Pace</span>
+      <select name="pace">
+        <option value="1">Real time (to watch it)</option>
+        <option value="0.5">Slow motion (half speed)</option>
+        <option value="2">Up to twice real time</option>
+        <option value="0">As fast as possible</option>
+      </select>
+      <small>The sim never runs faster than this computer allows, so it can fall behind real time.</small>
+    </label>
+  </div>
+
+  <div class="card">
+    <h3>Make the robot ideal</h3>
+    <div class="hint" style="margin:-4px 0 10px">Each box removes one way the real robot falls short. Leave all
+      unticked to simulate the real robot as measured.</div>
+    <div id="switches"></div>
+  </div>
+
+  <div class="card">
+    <h3>Table and arm</h3>
+    <div class="row">
+      <label class="f"><span>Table height the robot assumes</span>
+        <div class="unit"><input type="number" name="table_z_mm" step="1"><em>mm</em></div>
+        <small>Relative to the arm's base (real runs: -22 mm)</small></label>
+      <label class="f"><span>Safety gap above the table</span>
+        <div class="unit"><input type="number" name="table_clearance_mm" step="0.5" min="0"><em>mm</em></div>
+        <small>Nothing is sent closer to the table than this</small></label>
+    </div>
+    <label class="check"><input type="checkbox" name="table_limit">
+      <span><b>Keep the table limit on</b><small>Untick to let the policy aim into the table</small></span></label>
+    <div class="row">
+      <label class="f"><span>Furthest the fingertips may go</span>
+        <div class="unit"><input type="number" name="max_reach_cm" step="1" min="1"><em>cm from the start</em></div></label>
+      <label class="f"><span>Gripper opening at the start</span>
+        <div class="unit"><input type="number" name="start_gripper" step="0.01" min="0" max="1"><em>0 closed, 1 open</em></div></label>
+    </div>
+    <label class="f"><span>Start pose of the arm</span>
+      <input type="text" name="start_q">
+      <small>Six joint angles in radians, separated by commas</small></label>
+    <label class="f"><span>Finger gap of the handheld gripper when fully open</span>
+      <div class="unit"><input type="number" name="hand_gap_open_mm" step="1" min="1"><em>mm</em></div>
+      <small>How the policy's gripper widths map onto the robot's</small></label>
+  </div>
+
+  <div class="card">
+    <h3>Videos and windows</h3>
+    <label class="check"><input type="checkbox" name="record">
+      <span><b>Record the policy's camera video</b></span></label>
+    <label class="check"><input type="checkbox" name="overview">
+      <span><b>Record the overview video</b><small>A view of the whole table from the side</small></span></label>
+    <label class="check"><input type="checkbox" name="show_window">
+      <span><b>Also open a separate live window</b><small>Shows the same view outside the browser</small></span></label>
+    <details class="adv">
+      <summary>Advanced</summary>
+      <label class="f"><span>Dataset description file</span>
+        <input type="text" name="iphumi_meta">
+        <small>Tells the rollout where the policy's fingertip point is</small></label>
+      <label class="f"><span>Extra flags for the rollout script</span>
+        <input type="text" name="extra_rollout" placeholder="for example --execution-horizon 12">
+        <small>Added at the end, after the double dash</small></label>
+      <label class="f"><span>Extra flags for the simulator launcher</span>
+        <input type="text" name="extra_launcher" placeholder="for example --rollout-runs">
+        <small>Added before the double dash</small></label>
+    </details>
+  </div>
+</form>
+
+<main>
+  <div class="card">
+    <div class="buttons">
+      <button class="primary" id="go">Roll out</button>
+      <button class="danger" id="stop" disabled>Stop</button>
+      <button id="force" class="danger" style="display:none">Force stop (loses this episode)</button>
+      <button id="reset">Reset to real-run defaults</button>
+      <span id="statusline">Ready.</span>
+    </div>
+    <div class="viewer"><img id="live" src="/live.mjpg" alt="Live view"></div>
+    <div class="captions"><div>The policy's camera (what it sees)</div><div>Overview of the table</div></div>
+    <div class="stats">
+      <div class="stat"><span>Episode</span><b id="sEp">-</b></div>
+      <div class="stat"><span>Sim time</span><b id="sT">-</b></div>
+      <div class="stat"><span>Control step</span><b id="sStep">-</b></div>
+      <div class="stat"><span>Gripper opening</span><b id="sGrip">-</b></div>
+      <div class="stat"><span>Fingertips above the table</span><b id="sTip">-</b></div>
+      <div class="stat"><span>Tape lifted by</span><b id="sLift">-</b></div>
+      <div class="stat"><span>Fingers touching the tape</span><b id="sCon">-</b></div>
+    </div>
+    <div class="plan" id="plan"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="cmdTitle">Command it will run</h2>
+    <pre class="cmd" id="cmd"></pre>
+    <div class="buttons" style="margin-top:8px">
+      <button class="small" id="copy">Copy</button>
+      <span class="hint">Paste it into a terminal to run the same rollout there.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Results of this rollout</h2>
+    <div id="results"><div class="empty">No rollout yet.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Output of the rollout</h2>
+    <pre class="log" id="log"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Past rollouts from this panel</h2>
+    <div id="history"><div class="empty">None yet.</div></div>
+  </div>
+</main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("f");
+let CFG = null, running = false, logN = 0, stopAt = 0, lastRunTag = null, bridgeBlocked = false;
+const switchLabel = {};
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || `The panel answered ${r.status}`);
+  return j;
+}
+
+function setStatus(text, err) { const s = $("statusline"); s.textContent = text; s.className = err ? "err" : ""; }
+
+// ---------------------------------------------------------------- the form
+function buildForm() {
+  const pol = $("policy");
+  const main = document.createElement("optgroup"); main.label = "Main policies";
+  const other = document.createElement("optgroup"); other.label = "Other checkpoints found on disk";
+  for (const p of CFG.policies) {
+    const o = new Option(p.label, p.id);
+    (p.featured ? main : other).appendChild(o);
+  }
+  pol.append(main); if (other.children.length) pol.append(other);
+
+  const lay = $("layout");
+  const g1 = document.createElement("optgroup"); g1.label = "Exactly where a real run had them";
+  for (const r of CFG.layouts.runs) { const o = new Option(r.label, r.value); o.title = r.detail; g1.appendChild(o); }
+  const g2 = document.createElement("optgroup"); g2.label = "A different draw each episode";
+  for (const g of CFG.layouts.groups) g2.appendChild(new Option(g.label, g.value));
+  lay.append(g1, g2);
+
+  const sw = $("switches");
+  for (const s of CFG.switches) {
+    switchLabel[s.id] = s.label;
+    const l = document.createElement("label"); l.className = "check";
+    l.innerHTML = `<input type="checkbox" data-ideal="${esc(s.id)}"><span><b>${esc(s.label)}</b><small>${esc(s.explain)}</small></span>`;
+    sw.appendChild(l);
+  }
+  sw.addEventListener("change", (e) => {
+    const id = e.target.dataset.ideal; if (!id) return;
+    const boxes = [...sw.querySelectorAll("input[data-ideal]")];
+    if (id === "all") boxes.forEach(b => b.checked = e.target.checked);
+    else { const all = boxes.find(b => b.dataset.ideal === "all"); all.checked = boxes.filter(b => b.dataset.ideal !== "all").every(b => b.checked); }
+  });
+  pol.addEventListener("change", () => { applyPolicyDefaults(); });
+  $("latency_mode").addEventListener("change", updateNotes);
+  lay.addEventListener("change", updateNotes);
+  form.addEventListener("input", schedulePreview);
+  form.addEventListener("change", schedulePreview);
+}
+
+function setValues(v) {
+  for (const el of form.elements) {
+    if (!el.name || !(el.name in v)) continue;
+    if (el.type === "checkbox") el.checked = !!v[el.name]; else el.value = v[el.name];
+  }
+  const ideal = new Set(v.ideal || []);
+  for (const b of form.querySelectorAll("input[data-ideal]")) b.checked = ideal.has(b.dataset.ideal) || ideal.has("all");
+  updateNotes(); schedulePreview();
+}
+
+function values() {
+  const v = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === "checkbox") v[el.name] = el.checked;
+    else if (el.type === "number") v[el.name] = el.value === "" ? null : Number(el.value);
+    else v[el.name] = el.value;
+  }
+  const boxes = [...form.querySelectorAll("input[data-ideal]:checked")].map(b => b.dataset.ideal);
+  v.ideal = boxes.includes("all") ? ["all"] : boxes;
+  return v;
+}
+
+function policy() { return CFG.policies.find(p => p.id === $("policy").value); }
+
+function applyPolicyDefaults() {
+  const p = policy(); if (!p) return;
+  if (p.latency !== "real") { $("latency_mode").value = "fixed"; form.elements.latency_s.value = p.latency; }
+  else $("latency_mode").value = "real";
+  updateNotes(); schedulePreview();
+}
+
+function updateNotes() {
+  const p = policy();
+  $("policyNote").textContent = !p ? "" : p.kind === "scripted" ? "Moves the arm up and down on a fixed script: denoising steps and thinking time do not apply."
+    : p.kind === "diffusion" ? "Diffusion Policy: thinks in about 0.08 s, so the thinking time is set to that." : "";
+  const lm = $("latency_mode").value;
+  $("latencyFixed").style.display = lm === "fixed" ? "" : "none";
+  $("latencyNote").textContent = {
+    real: "Each plan costs the robot as long as a plan took on the real robot (about 0.4 s for the RGB and depth policies).",
+    wall: "Each plan costs the robot exactly as long as this Mac took to compute it (slower when the GPU is busy).",
+    fixed: "Each plan costs the robot this many seconds, however long it really took (0.08 s suits the Diffusion Policy).",
+  }[lm] + " While the Mac computes a plan, the simulated world waits.";
+  const opt = $("layout").selectedOptions[0];
+  $("layoutNote").textContent = opt && opt.title ? `From the arm's base: ${opt.title}.` :
+    "Each episode draws a real layout and moves the tape and bowl by up to 1.5 cm.";
+}
+
+let previewTimer = null;
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(preview, 250); }
+async function preview() {
+  if (running) return;
+  try {
+    const j = await api("/api/preview", values());
+    $("cmdTitle").textContent = "Command it will run";
+    $("cmd").textContent = j.error ? `(not valid yet: ${j.error})` : j.command;
+  } catch (e) { $("cmd").textContent = String(e.message); }
+}
+
+// ---------------------------------------------------------------- buttons
+$("go").onclick = async () => {
+  $("go").disabled = true; setStatus("Starting...");
+  try {
+    const run = await api("/api/start", values());
+    logN = 0; $("log").textContent = ""; lastRunTag = run.tag; stopAt = 0;
+    running = true; setStatus("Starting: loading the simulator and the policy..."); poll();
+  } catch (e) { setStatus(e.message, true); $("go").disabled = running || bridgeBlocked; }
+};
+$("stop").onclick = async () => {
+  try { const j = await api("/api/stop", {}); setStatus(j.message); stopAt = Date.now(); $("stop").disabled = true; }
+  catch (e) { setStatus(e.message, true); }
+};
+$("force").onclick = async () => {
+  if (!confirm("Force stop ends the simulation at once. The episode under way is not saved. Go on?")) return;
+  try { const j = await api("/api/stop", {force: true}); setStatus(j.message); } catch (e) { setStatus(e.message, true); }
+};
+$("reset").onclick = () => { setValues(CFG.defaults); setStatus("Settings reset to the real runs' settings."); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("cmd").textContent); setStatus("Command copied."); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($("cmd")); getSelection().removeAllRanges(); getSelection().addRange(r); setStatus("Select-all done: press Cmd-C to copy."); }
+};
+
+// ---------------------------------------------------------------- results
+const yes = (b) => b ? "yes" : "no";
+function fmt(x, d = 0) { return x === null || x === undefined ? "-" : Number(x).toFixed(d); }
+function switchesText(list) {
+  if (!list || !list.length) return "none (as the real robot)";
+  const all = CFG.switches.map(s => s.id).filter(i => i !== "all");
+  if (all.every(i => list.includes(i))) return "all (ideal robot)";
+  return list.map(i => switchLabel[i] || i).join(", ");
+}
+function layoutText(id) {
+  const r = CFG.layouts.runs.find(r => r.value === `run:${id}`);
+  return r ? r.label.replace(/ \(.*\)$/, "") : id ? `run ${id}` : "-";
+}
+function resultsTable(run) {
+  if (!run) return '<div class="empty">No rollout yet.</div>';
+  if (!run.episodes || !run.episodes.length)
+    return `<div class="empty">${run.ended ? "No episode finished." : "Waiting for the first episode to end..."}</div>`;
+  let h = `<table><tr><th>Episode</th><th>Layout from</th><th>Tape in the bowl</th><th>Tape lifted</th><th>Gripper closes</th>
+    <th>Fingertips above the table at each close</th><th>Grasps that held</th><th>Made ideal</th><th>Time (sim / real)</th><th>Videos</th></tr>`;
+  for (const e of run.episodes) {
+    const vids = (e.videos || []).map(v =>
+      `<a href="/video/${encodeURIComponent(run.tag)}/${encodeURIComponent(v.file)}" target="_blank">${esc(v.label)}</a>` +
+      ` <button class="small" onclick="openFile('${esc(run.tag)}','${esc(v.file)}')" title="Open in the Mac's video player">open</button>`).join("<br>");
+    const note = e.error ? `<br><small class="hint">${esc(e.error)}</small>` : e.stopped ? `<br><small class="hint">stopped on request</small>` : "";
+    h += `<tr><td>${e.episode + 1}${note}</td><td>${esc(layoutText(e.layout_from))}</td>
+      <td class="${e.success ? "good" : "bad"}">${e.success ? "Success" : (e.in_bowl ? "In the bowl, still held" : "No")}</td>
+      <td>${e.lifted ? `yes, up to ${fmt(e.max_lift_mm)} mm` : "no"}</td>
+      <td>${fmt(e.closes)}</td>
+      <td>${e.close_heights_mm && e.close_heights_mm.length ? e.close_heights_mm.map(x => `${x} mm`).join(", ") : "-"}</td>
+      <td>${fmt(e.holding)}</td><td>${esc(switchesText(e.ideal))}</td>
+      <td>${fmt(e.sim_seconds, 1)} s / ${fmt(e.wall_seconds)} s</td><td class="links">${vids || "-"}</td></tr>`;
+  }
+  return h + "</table>";
+}
+async function openFile(tag, file) {
+  try { await api("/api/open", {tag, file}); setStatus("Opened on the Mac."); } catch (e) { setStatus(e.message, true); }
+}
+window.openFile = openFile;
+
+function statusTag(st) {
+  const cls = st === "finished" ? "good" : st === "running" || st === "stopping" ? "run" : st.startsWith("failed") ? "bad" : "";
+  const words = {running: "running", stopping: "stopping", finished: "finished", stopped: "stopped by you", "force-stopped": "force-stopped"};
+  return `<span class="tag ${cls}">${esc(words[st] || st)}</span>`;
+}
+function whenText(t) { const d = new Date(t * 1000); return d.toLocaleString(undefined, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
+function layoutChoiceText(v) {
+  const r = CFG.layouts.runs.find(r => r.value === v); if (r) return r.label.replace(/ \(.*\)$/, "");
+  const g = CFG.layouts.groups.find(g => g.value === v); return g ? g.label : v;
+}
+const openHist = new Set();
+function renderHistory(list) {
+  if (!list.length) { $("history").innerHTML = '<div class="empty">None yet.</div>'; return; }
+  $("history").innerHTML = list.map(r => {
+    const n = (r.episodes || []).length, ok = (r.episodes || []).filter(e => e.success).length;
+    return `<details class="hist" data-tag="${esc(r.tag)}" ${openHist.has(r.tag) ? "open" : ""}><summary>
+      <span class="when">${whenText(r.started)}</span><b>${esc(r.policy)}</b>
+      <span>${esc(layoutChoiceText(r.layout))}</span>
+      <span class="tag ${n && ok ? "good" : ""}">${ok} of ${n} succeeded (${r.episodes_wanted} asked)</span>${statusTag(r.status)}</summary>
+      <div class="body">${resultsTable(r)}
+        <h3>Command it ran</h3><pre class="cmd">${esc(r.command)}</pre>
+        <div class="buttons" style="margin-top:8px">
+          <button class="small" onclick="openFile('${esc(r.tag)}','')">Open its folder</button>
+          <button class="small" data-load="${esc(r.tag)}">Load these settings</button></div>
+      </div></details>`;
+  }).join("");
+  for (const d of $("history").querySelectorAll("details")) d.addEventListener("toggle", () => d.open ? openHist.add(d.dataset.tag) : openHist.delete(d.dataset.tag));
+  for (const b of $("history").querySelectorAll("button[data-load]")) b.onclick = () => {
+    const r = list.find(r => r.tag === b.dataset.load); if (r) { setValues({...CFG.defaults, ...r.settings}); setStatus("Settings loaded from that rollout."); }
+  };
+}
+
+// ---------------------------------------------------------------- polling
+let histSig = "";
+function showLive(lv, run) {
+  const has = lv && lv.sim_t !== undefined;
+  $("sEp").textContent = has && run ? `${lv.episode + 1} of ${run.episodes_wanted}` : "-";
+  $("sT").textContent = has ? `${lv.sim_t.toFixed(1)} s` : "-";
+  $("sStep").textContent = has ? lv.step : "-";
+  $("sGrip").textContent = has ? `${Math.round(lv.gripper * 100)} % open` : "-";
+  $("sTip").textContent = has ? `${lv.tip_mm.toFixed(0)} mm` : "-";
+  $("sLift").textContent = has ? `${Math.max(0, lv.tape_lift_mm).toFixed(0)} mm` : "-";
+  $("sCon").textContent = has ? ["none", "one", "both"][lv.fingers_on_tape] || lv.fingers_on_tape : "-";
+  const pl = $("plan");
+  const last = lv && lv.compute_s !== undefined ?
+    `Last plan: ${lv.compute_s.toFixed(2)} s to compute on this Mac; the sim then let ${lv.delay_s.toFixed(2)} s pass for it` +
+    (lv.delay_s > 0 ? " (the robot's thinking delay)." : " (no thinking delay).") : "";
+  if (lv && lv.thinking_s !== undefined) {
+    pl.className = "plan thinking";
+    pl.textContent = `Computing the next plan... (${lv.thinking_s.toFixed(1)} s on this Mac so far). The simulated world waits meanwhile, so the picture pauses.` + (last ? "  " + last : "");
+  } else {
+    pl.className = "plan";
+    pl.textContent = last || (lv ? "The live picture pauses while the Mac computes each plan; the simulated world waits for it." : "");
+  }
+}
+
+let pollTimer = null;
+async function poll() {
+  clearTimeout(pollTimer);
+  let j = null;
+  try { j = await api(`/api/status?log_after=${logN}`); } catch (e) { setStatus("Lost contact with the panel's server. Is it still running?", true); }
+  if (j) {
+    const wasRunning = running;
+    running = j.running;
+    const run = j.run;
+    if (j.log.length) {
+      const el = $("log"); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      el.textContent += j.log.map(x => x[1]).join("\n") + "\n";
+      if (el.textContent.length > 400000) el.textContent = el.textContent.slice(-300000);
+      if (atBottom) el.scrollTop = el.scrollHeight;
+    }
+    logN = j.log_n;
+    $("go").disabled = running || bridgeBlocked;
+    $("stop").disabled = !running || (run && run.status === "stopping");
+    $("force").style.display = running && run && run.status === "stopping" && stopAt && Date.now() - stopAt > 20000 ? "" : "none";
+    if (running) {
+      $("cmdTitle").textContent = "Command it is running"; $("cmd").textContent = run.command;
+      const lv = j.live;
+      if (run.status === "stopping") setStatus("Stopping: the episode under way is ending and saving its files...");
+      else if (lv && lv.sim_t !== undefined) setStatus(`Running episode ${lv.episode + 1} of ${run.episodes_wanted}.`);
+      else setStatus("Starting: loading the simulator and the policy...");
+    } else if (wasRunning && run) {
+      const ok = run.episodes.filter(e => e.success).length;
+      setStatus(`The rollout ended (${statusTag(run.status).replace(/<[^>]+>/g, "")}): ${ok} of ${run.episodes.length} episodes succeeded.`, run.status.startsWith("failed"));
+      $("cmdTitle").textContent = "Command it ran"; $("cmd").textContent = run.command;
+    }
+    showLive(running ? j.live : null, run);
+    $("results").innerHTML = resultsTable(run);
+    const sig = JSON.stringify(j.history.map(r => [r.tag, r.status, (r.episodes || []).length]));
+    if (sig !== histSig) { histSig = sig; renderHistory(j.history); }
+  }
+  pollTimer = setTimeout(poll, running ? 400 : 2000);
+}
+
+async function safety() {
+  try {
+    const j = await api("/api/safety");
+    bridgeBlocked = j.real_bridges.length > 0;
+    $("safety").className = "pill " + (bridgeBlocked ? "bad" : "ok");
+    $("safety").textContent = bridgeBlocked ? "A real robot bridge is running: rollouts blocked" : "No real robot bridge running";
+    $("bridgeBanner").style.display = bridgeBlocked ? "block" : "none";
+    $("bridgeList").textContent = j.real_bridges.join("\n");
+    $("go").disabled = running || bridgeBlocked;
+  } catch (e) {}
+  setTimeout(safety, 5000);
+}
+
+(async () => {
+  CFG = await api("/api/config");
+  buildForm(); setValues(CFG.defaults);
+  safety(); poll();
+})();
+</script>
+</body>
+</html>

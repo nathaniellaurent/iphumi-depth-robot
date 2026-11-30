@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YAM UMI Viewer</title>
+<style>
+  :root { --bg: #f4f4f2; --panel: #ffffffee; --text: #1d1d1f; --muted: #6b6b70; --accent: #e8731f; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #1b1c1f; --panel: #26272bee; --text: #ececee; --muted: #9a9aa2; }
+  }
+  :root[data-theme="dark"] { --bg: #1b1c1f; --panel: #26272bee; --text: #ececee; --muted: #9a9aa2; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  #view { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 270px; max-width: calc(100vw - 48px); padding: 12px 14px;
+           max-height: calc(100vh - 48px); overflow-y: auto;
+           background: var(--panel); border-radius: 10px; box-shadow: 0 2px 12px #0002; }
+  details { margin-top: 12px; border-top: 1px solid #8883; padding-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .vis { display: flex; align-items: center; gap: 6px; margin-top: 4px; justify-content: flex-start; }
+  .vis.part { margin-left: 20px; color: var(--muted); }
+  .vis input { margin: 0; accent-color: var(--accent); }
+  h1 { font-size: 14px; margin: 0 0 2px; }
+  p { margin: 0 0 10px; color: var(--muted); }
+  label { display: flex; justify-content: space-between; margin-top: 6px; }
+  label span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row { display: flex; gap: 6px; margin-top: 10px; }
+  button { flex: 1; padding: 5px 0; border: 1px solid #8884; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; }
+  #status { margin-top: 8px; color: var(--muted); }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>yam_umi.urdf</h1>
+  <p><span class="key" style="background:#fa8c26"></span>FastUMI TPU finger
+     <span class="key" style="background:#ebebe6;border:1px solid #8886"></span>adapter
+     <span class="key" style="background:#98c9eb"></span>I2RT slider</p>
+  <div id="sliders"></div>
+  <div class="row"><button id="open">Open gripper</button><button id="close">Close gripper</button></div>
+  <div class="row"><button id="home">Arm home</button><button id="reach">Arm reaching</button></div>
+  <details id="visibility" open>
+    <summary>Visibility</summary>
+    <div class="row"><button id="show-all">Show all</button><button id="gripper-only">Gripper only</button></div>
+    <div id="links"></div>
+  </details>
+  <div id="status">Loading…</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import URDFLoader from 'https://cdn.jsdelivr.net/npm/urdf-loader@0.12.3/src/URDFLoader.js';
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 20);
+camera.position.set(0.55, 0.45, 0.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.12, 0.12, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666670, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(1, 2, 1.5); scene.add(sun);
+const grid = new THREE.GridHelper(1.2, 24, 0x888888, 0x8888884d); scene.add(grid);
+
+function setBackground() {
+  const dark = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  scene.background = new THREE.Color(dark || '#f4f4f2');
+}
+setBackground();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBackground);
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const GRIP = ['joint7', 'joint8'];   // both fingers move together: 0 = closed, -0.04695 = open
+const ARM = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6'];
+const POSES = { home: [0, 0, 0, 0, 0, 0], reach: [0, 1.2, 1.0, -0.4, 0, 0] };
+let robot, inputs = {};
+
+function setJoint(name, v) {
+  if (name === 'gripper') { GRIP.forEach(j => robot.joints[j].setJointValue(v)); }
+  else robot.joints[name].setJointValue(v);
+  const inp = inputs[name]; if (inp) { inp.value = v; inp.nextLabel.textContent = (+v).toFixed(name === 'gripper' ? 3 : 2); }
+}
+
+new URDFLoader().load('yam_umi.urdf', r => {
+  robot = r;
+  robot.rotation.x = -Math.PI / 2;   // URDF is z-up, three.js is y-up
+  scene.add(robot);
+  const box = document.getElementById('sliders');
+  const add = (name, label, lo, hi, v) => {
+    const l = document.createElement('label');
+    const a = document.createElement('span'); a.textContent = label;
+    const b = document.createElement('span');
+    l.append(a, b);
+    const inp = document.createElement('input');
+    Object.assign(inp, { type: 'range', min: lo, max: hi, step: (hi - lo) / 400, value: v });
+    inp.nextLabel = b;
+    inp.addEventListener('input', () => setJoint(name, +inp.value));
+    box.append(l, inp); inputs[name] = inp; setJoint(name, v);
+  };
+  ARM.forEach(j => add(j, j, robot.joints[j].limit.lower, robot.joints[j].limit.upper, 0));
+  add('gripper', 'gripper (joint7 + joint8)', -0.04695, 0, -0.025);
+  buildVisibility();
+  document.getElementById('status').textContent = `Loaded ${Object.keys(robot.links).length} links, ${Object.keys(robot.joints).length} joints`;
+});
+
+// ---- visibility: one checkbox per link, plus one per visual on links that have several (the fingertips) ----
+// Only a link's own visuals are toggled; hiding link.visible would also hide every link further down the chain.
+const HIDDEN_KEY = 'yam_umi_viewer_hidden';
+const boxes = {};   // key -> checkbox; keys are 'link' or 'link/visual'
+const ownVisuals = link => link.children.filter(c => c.isURDFVisual);
+const visualName = (v, i) => v.urdfName || v.name || `visual ${i + 1}`;
+
+function loadHidden() {
+  try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')); } catch { return new Set(); }
+}
+function saveHidden() {
+  try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(Object.keys(boxes).filter(k => !boxes[k].checked))); } catch {}
+}
+function applyVisibility() {
+  for (const [name, link] of Object.entries(robot.links)) {
+    const vis = ownVisuals(link);
+    const linkOn = boxes[name] ? boxes[name].checked : true;
+    vis.forEach((v, i) => {
+      const part = boxes[`${name}/${visualName(v, i)}`];
+      v.visible = linkOn && (part ? part.checked : true);
+    });
+    // a fingertip's part boxes are only meaningful while the link itself is shown
+    vis.forEach((v, i) => { const b = boxes[`${name}/${visualName(v, i)}`]; if (b) b.disabled = !linkOn; });
+  }
+  saveHidden();
+}
+function checkbox(key, label, isPart, hidden) {
+  const row = document.createElement('label');
+  row.className = isPart ? 'vis part' : 'vis';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = !hidden.has(key);
+  cb.addEventListener('change', applyVisibility);
+  row.append(cb, document.createTextNode(label));
+  boxes[key] = cb;
+  return row;
+}
+function buildVisibility() {
+  const hidden = loadHidden(), box = document.getElementById('links');
+  for (const [name, link] of Object.entries(robot.links)) {
+    const vis = ownVisuals(link);
+    if (!vis.length) continue;
+    box.append(checkbox(name, name, false, hidden));
+    if (vis.length > 1) vis.forEach((v, i) => box.append(checkbox(`${name}/${visualName(v, i)}`, visualName(v, i), true, hidden)));
+  }
+  applyVisibility();
+}
+function setAll(predicate) {
+  for (const key of Object.keys(boxes)) boxes[key].checked = predicate(key);
+  applyVisibility();
+}
+document.getElementById('show-all').onclick = () => setAll(() => true);
+document.getElementById('gripper-only').onclick = () =>
+  setAll(key => ['gripper', 'tip_left', 'tip_right'].includes(key.split('/')[0]));
+
+document.getElementById('open').onclick = () => setJoint('gripper', -0.04695);
+document.getElementById('close').onclick = () => setJoint('gripper', 0);
+for (const k of ['home', 'reach'])
+  document.getElementById(k).onclick = () => ARM.forEach((j, i) => setJoint(j, POSES[k][i]));
+window.viewer = { setJoint, camera, controls, boxes, applyVisibility, setAll };   // used for scripted screenshots
+
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

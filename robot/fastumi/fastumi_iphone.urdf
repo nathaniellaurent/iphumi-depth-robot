@@ -1,0 +1,287 @@
+<?xml version="1.0"?>
+<!-- FastUMI handheld gripper (CAD_Files STEP parts) with the iPhone 13 Pro holder and phone on the redesigned
+     top cover. Built by tools/make_fastumi_urdf.py. base_link is the FastUMI assembly frame: +x towards the
+     right finger, +y along the fingers, +z up.
+     finger_left_joint drives everything: 0 = open (finger faces 80 mm apart), 0.040 = closed.
+     linkage_*_joint and trigger_joint use straight-line mimic fits of a slider-crank (worst error
+     19.8 deg and 2.9 mm); viewer.html sets their exact values.
+     grip_frame: centre plane between the fingers, at their root face, halfway up their width.
+     iphone_main_camera: main lens centre, optical frame (+z out of the lens). MGN9 rail and carriages are
+     approximate stand-ins for the bought parts. -->
+<robot name="fastumi_iphone">
+  <link name="base_link">
+    <visual name="bottom_plate">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/bottom_plate.stl" scale="1 1 1"/></geometry>
+      <material name="plate"><color rgba="0.50 0.56 0.65 1"/></material>
+    </visual>
+    <visual name="grip">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/grip.stl" scale="1 1 1"/></geometry>
+      <material name="grip"><color rgba="0.22 0.22 0.24 1"/></material>
+    </visual>
+    <visual name="mgn9_rail">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/mgn9_rail.stl" scale="1 1 1"/></geometry>
+      <material name="rail"><color rgba="0.72 0.74 0.77 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="3.91188511e-08 0.0263078281 -0.022713666" rpy="0 0 0"/>
+      <mass value="0.288977"/>
+      <inertia ixx="0.00068385" ixy="4.2956e-10" ixz="2.96189e-10" iyy="0.000890343" iyz="-0.00014188" izz="0.000698206"/>
+    </inertial>
+  </link>
+  <link name="top_cover">
+    <visual name="top_cover">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/top_cover.stl" scale="1 1 1"/></geometry>
+      <material name="cover"><color rgba="0.50 0.56 0.65 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.034935655 0.089832804 0.00347695308" rpy="0 0 0"/>
+      <mass value="0.0491525"/>
+      <inertia ixx="7.5816e-05" ixy="1.39471e-06" ixz="7.36166e-07" iyy="2.33653e-05" iyz="-1.81024e-06" izz="9.54138e-05"/>
+    </inertial>
+  </link>
+  <joint name="top_cover_joint" type="fixed">
+    <origin xyz="-0.086 0.0674 0.0174" rpy="0 -0 -1.57079633"/>
+    <parent link="base_link"/>
+    <child link="top_cover"/>
+  </joint>
+  <link name="iphone_holder">
+    <visual name="iphone_holder">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/iphone_holder.stl" scale="1 1 1"/></geometry>
+      <material name="phone_holder"><color rgba="0.30 0.69 0.31 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.0281987031 0.125770115 0.0541236199" rpy="0 0 0"/>
+      <mass value="0.0385029"/>
+      <inertia ixx="0.000123592" ixy="2.37666e-07" ixz="-1.62217e-07" iyy="1.71414e-05" iyz="9.4377e-09" izz="0.000108132"/>
+    </inertial>
+  </link>
+  <joint name="iphone_holder_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="top_cover"/>
+    <child link="iphone_holder"/>
+  </joint>
+  <link name="iphone">
+    <visual name="iphone_body">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/iphone_body.stl" scale="1 1 1"/></geometry>
+      <material name="phone"><color rgba="0.36 0.38 0.42 1"/></material>
+    </visual>
+    <visual name="iphone_camera_bump">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/iphone_camera_bump.stl" scale="1 1 1"/></geometry>
+      <material name="phone_camera"><color rgba="0.08 0.08 0.09 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.0294287559 0.125613012 0.0780764858" rpy="0 0 0"/>
+      <mass value="0.214138"/>
+      <inertia ixx="0.000473413" ixy="-2.49902e-06" ixz="7.34089e-07" iyy="9.01904e-05" iyz="7.01611e-06" izz="0.000385739"/>
+    </inertial>
+  </link>
+  <joint name="iphone_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="iphone_holder"/>
+    <child link="iphone"/>
+  </joint>
+  <link name="iphone_main_camera">
+  </link>
+  <joint name="iphone_main_camera_joint" type="fixed">
+    <origin xyz="0.02224 0.086 0.09974" rpy="-1.57079633 -0 1.57079633"/>
+    <parent link="iphone"/>
+    <child link="iphone_main_camera"/>
+  </joint>
+  <link name="grip_frame">
+  </link>
+  <joint name="grip_frame_joint" type="fixed">
+    <origin xyz="0 0.0778 -0.0024" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="grip_frame"/>
+  </joint>
+  <link name="finger_holder_left">
+    <visual name="finger_holder_left">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/finger_holder_left.stl" scale="1 1 1"/></geometry>
+      <material name="holder"><color rgba="0.92 0.92 0.90 1"/></material>
+    </visual>
+    <visual name="mgn9_carriage_left">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/mgn9_carriage_left.stl" scale="1 1 1"/></geometry>
+      <material name="rail"><color rgba="0.72 0.74 0.77 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="-0.0585146986 0.0723846479 0.00344995735" rpy="0 0 0"/>
+      <mass value="0.0808052"/>
+      <inertia ixx="3.69498e-05" ixy="2.7117e-06" ixz="-8.38227e-07" iyy="1.79622e-05" iyz="2.91397e-06" izz="3.77631e-05"/>
+    </inertial>
+  </link>
+  <joint name="finger_left_joint" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="finger_holder_left"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="0.04" effort="10" velocity="1"/>
+  </joint>
+  <link name="tpu_finger_left">
+    <visual name="tpu_finger_left">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/tpu_finger_left.stl" scale="1 1 1"/></geometry>
+      <material name="finger"><color rgba="0.98 0.55 0.15 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="-0.0576330814 0.120971535 -0.00240000038" rpy="0 0 0"/>
+      <mass value="0.0569174"/>
+      <inertia ixx="6.11175e-05" ixy="-7.04627e-06" ixz="-3.00267e-21" iyy="1.09113e-05" iyz="0" izz="6.57144e-05"/>
+    </inertial>
+  </link>
+  <joint name="tpu_finger_left_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="finger_holder_left"/>
+    <child link="tpu_finger_left"/>
+  </joint>
+  <link name="gear_left">
+    <visual name="gear_left">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/gear_left.stl" scale="1 1 1"/></geometry>
+      <material name="gear"><color rgba="0.91 0.69 0.29 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="-0.00582453599 0.00636456241 0.00891771496" rpy="0 0 0"/>
+      <mass value="0.0183987"/>
+      <inertia ixx="1.88084e-06" ixy="3.13295e-07" ixz="-1.99448e-07" iyy="2.80112e-06" iyz="5.63542e-08" izz="3.84839e-06"/>
+    </inertial>
+  </link>
+  <joint name="gear_left_joint" type="revolute">
+    <origin xyz="-0.042 0.02 0" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="gear_left"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.53846" upper="0" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="-38.4615385" offset="0"/>
+  </joint>
+  <link name="linkage_left">
+    <visual name="linkage_left">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/linkage_left.stl" scale="1 1 1"/></geometry>
+      <material name="linkage"><color rgba="0.44 0.75 0.45 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="9.49424616e-12 0.011 0.00508541231" rpy="0 0 0"/>
+      <mass value="0.00421716"/>
+      <inertia ixx="4.19694e-07" ixy="-2.12867e-16" ixz="2.36579e-16" iyy="9.22429e-08" iyz="-3.23674e-15" izz="4.08391e-07"/>
+    </inertial>
+  </link>
+  <joint name="linkage_left_joint" type="revolute">
+    <origin xyz="0.021 0 0" rpy="0 -0 0"/>
+    <parent link="gear_left"/>
+    <child link="linkage_left"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159" upper="3.14159" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="17.6739716" offset="0"/>
+  </joint>
+  <link name="finger_holder_right">
+    <visual name="finger_holder_right">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/finger_holder_right.stl" scale="1 1 1"/></geometry>
+      <material name="holder"><color rgba="0.92 0.92 0.90 1"/></material>
+    </visual>
+    <visual name="mgn9_carriage_right">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/mgn9_carriage_right.stl" scale="1 1 1"/></geometry>
+      <material name="rail"><color rgba="0.72 0.74 0.77 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.0877541861 0.167095827 -0.00611747902" rpy="0 0 0"/>
+      <mass value="0.00867083"/>
+      <inertia ixx="-5.3857e-05" ixy="2.41869e-05" ixz="-1.87898e-06" iyy="3.36357e-06" iyz="-5.88749e-06" izz="-6.50947e-05"/>
+    </inertial>
+  </link>
+  <joint name="finger_right_joint" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="finger_holder_right"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0" upper="0.04" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="1" offset="0"/>
+  </joint>
+  <link name="tpu_finger_right">
+    <visual name="tpu_finger_right">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/tpu_finger_right.stl" scale="1 1 1"/></geometry>
+      <material name="finger"><color rgba="0.98 0.55 0.15 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.0576330814 0.120971535 -0.00240000038" rpy="0 0 0"/>
+      <mass value="-0.0569174"/>
+      <inertia ixx="-6.11175e-05" ixy="-7.04627e-06" ixz="-3.00267e-21" iyy="-1.09113e-05" iyz="0" izz="-6.57144e-05"/>
+    </inertial>
+  </link>
+  <joint name="tpu_finger_right_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="finger_holder_right"/>
+    <child link="tpu_finger_right"/>
+  </joint>
+  <link name="gear_right">
+    <visual name="gear_right">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/gear_right.stl" scale="1 1 1"/></geometry>
+      <material name="gear"><color rgba="0.91 0.69 0.29 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="0.00582453599 0.00636456241 0.00891771424" rpy="0 0 0"/>
+      <mass value="0.0183987"/>
+      <inertia ixx="1.88084e-06" ixy="-3.13295e-07" ixz="1.99448e-07" iyy="2.80112e-06" iyz="5.63542e-08" izz="3.84839e-06"/>
+    </inertial>
+  </link>
+  <joint name="gear_right_joint" type="revolute">
+    <origin xyz="0.042 0.02 0" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="gear_right"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0" upper="1.53846" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="38.4615385" offset="0"/>
+  </joint>
+  <link name="linkage_right">
+    <visual name="linkage_right">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/linkage_right.stl" scale="1 1 1"/></geometry>
+      <material name="linkage"><color rgba="0.44 0.75 0.45 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="-9.49424614e-12 0.011 0.00508541231" rpy="0 0 0"/>
+      <mass value="0.00421716"/>
+      <inertia ixx="4.19694e-07" ixy="2.12867e-16" ixz="-2.36579e-16" iyy="9.22429e-08" iyz="-3.23674e-15" izz="4.08391e-07"/>
+    </inertial>
+  </link>
+  <joint name="linkage_right_joint" type="revolute">
+    <origin xyz="-0.021 0 0" rpy="0 -0 0"/>
+    <parent link="gear_right"/>
+    <child link="linkage_right"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159" upper="3.14159" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="-17.6739716" offset="0"/>
+  </joint>
+  <link name="trigger">
+    <visual name="trigger">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/trigger.stl" scale="1 1 1"/></geometry>
+      <material name="handle"><color rgba="0.33 0.33 0.36 1"/></material>
+    </visual>
+    <inertial>
+      <origin xyz="-2.53061262e-08 0.0392872329 -0.0198839001" rpy="0 0 0"/>
+      <mass value="0.0465326"/>
+      <inertia ixx="7.51587e-05" ixy="1.2438e-11" ixz="-1.36336e-11" iyy="6.49787e-05" iyz="1.18838e-05" izz="1.50847e-05"/>
+    </inertial>
+  </link>
+  <joint name="trigger_joint" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 -0 0"/>
+    <parent link="base_link"/>
+    <child link="trigger"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.0345597" upper="0" effort="10" velocity="1"/>
+    <mimic joint="finger_left_joint" multiplier="-0.791415736" offset="0"/>
+  </joint>
+</robot>

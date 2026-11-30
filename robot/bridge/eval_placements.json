@@ -1,0 +1,342 @@
+{
+ "what": "tape and bowl positions for evaluation episodes, in the arm's base frame (metres: x forward from the centre of the base, y to the left, z up); the same list for every model",
+ "seed": 0,
+ "n": 20,
+ "created": "2026-11-28 18:25",
+ "start_q": [
+  0.0,
+  0.445,
+  0.14,
+  0.096,
+  0.0,
+  0.0
+ ],
+ "drawn_from": "75 recorded real layouts (25 Nov scene.json, 27 Nov measured), each moved by up to 2 cm in x and y",
+ "kept_if": {
+  "tape_bowl_min_cm": 18.0,
+  "demo_range_x_m": [
+   0.372,
+   0.784
+  ],
+  "demo_range_y_m": [
+   -0.181,
+   0.224
+  ],
+  "reachable_from_start_pose": true,
+  "in_view_at_start_pose": true
+ },
+ "rejected": {
+  "too close": 13,
+  "outside the demonstrations' range": 4,
+  "behind": 0,
+  "unreachable": 0,
+  "not in view at the start pose": 11
+ },
+ "table_plane_z_eq_ax_by_c": [
+  0.02890293889969836,
+  0.01698383400180131,
+  -0.02781757670014301
+ ],
+ "placements": [
+  {
+   "id": "P01",
+   "tape_xy": [
+    0.4475,
+    0.0875
+   ],
+   "bowl_xy": [
+    0.4433,
+    -0.0969
+   ],
+   "from_layout": "20261127-152452",
+   "tape_where": "44.7 cm forward, 8.8 cm left (straight-line 45.6 cm from the base centre)",
+   "bowl_where": "44.3 cm forward, 9.7 cm right (straight-line 45.4 cm from the base centre)",
+   "tape_bowl_cm": 18.4
+  },
+  {
+   "id": "P02",
+   "tape_xy": [
+    0.4602,
+    -0.1148
+   ],
+   "bowl_xy": [
+    0.4339,
+    0.0931
+   ],
+   "from_layout": "20261125-231439",
+   "tape_where": "46.0 cm forward, 11.5 cm right (straight-line 47.4 cm from the base centre)",
+   "bowl_where": "43.4 cm forward, 9.3 cm left (straight-line 44.4 cm from the base centre)",
+   "tape_bowl_cm": 21.0
+  },
+  {
+   "id": "P03",
+   "tape_xy": [
+    0.4501,
+    0.1322
+   ],
+   "bowl_xy": [
+    0.4664,
+    -0.1064
+   ],
+   "from_layout": "20261125-231319",
+   "tape_where": "45.0 cm forward, 13.2 cm left (straight-line 46.9 cm from the base centre)",
+   "bowl_where": "46.6 cm forward, 10.6 cm right (straight-line 47.8 cm from the base centre)",
+   "tape_bowl_cm": 23.9
+  },
+  {
+   "id": "P04",
+   "tape_xy": [
+    0.4471,
+    -0.0571
+   ],
+   "bowl_xy": [
+    0.441,
+    0.1273
+   ],
+   "from_layout": "20261125-234652",
+   "tape_where": "44.7 cm forward, 5.7 cm right (straight-line 45.1 cm from the base centre)",
+   "bowl_where": "44.1 cm forward, 12.7 cm left (straight-line 45.9 cm from the base centre)",
+   "tape_bowl_cm": 18.4
+  },
+  {
+   "id": "P05",
+   "tape_xy": [
+    0.4531,
+    0.1228
+   ],
+   "bowl_xy": [
+    0.4882,
+    -0.0945
+   ],
+   "from_layout": "20261125-233218",
+   "tape_where": "45.3 cm forward, 12.3 cm left (straight-line 46.9 cm from the base centre)",
+   "bowl_where": "48.8 cm forward, 9.5 cm right (straight-line 49.7 cm from the base centre)",
+   "tape_bowl_cm": 22.0
+  },
+  {
+   "id": "P06",
+   "tape_xy": [
+    0.4702,
+    -0.0732
+   ],
+   "bowl_xy": [
+    0.43,
+    0.1471
+   ],
+   "from_layout": "20261125-232535",
+   "tape_where": "47.0 cm forward, 7.3 cm right (straight-line 47.6 cm from the base centre)",
+   "bowl_where": "43.0 cm forward, 14.7 cm left (straight-line 45.4 cm from the base centre)",
+   "tape_bowl_cm": 22.4
+  },
+  {
+   "id": "P07",
+   "tape_xy": [
+    0.4524,
+    0.0953
+   ],
+   "bowl_xy": [
+    0.4861,
+    -0.1058
+   ],
+   "from_layout": "20261125-234740",
+   "tape_where": "45.2 cm forward, 9.5 cm left (straight-line 46.2 cm from the base centre)",
+   "bowl_where": "48.6 cm forward, 10.6 cm right (straight-line 49.7 cm from the base centre)",
+   "tape_bowl_cm": 20.4
+  },
+  {
+   "id": "P08",
+   "tape_xy": [
+    0.4693,
+    -0.1582
+   ],
+   "bowl_xy": [
+    0.4583,
+    0.031
+   ],
+   "from_layout": "20261125-231652",
+   "tape_where": "46.9 cm forward, 15.8 cm right (straight-line 49.5 cm from the base centre)",
+   "bowl_where": "45.8 cm forward, 3.1 cm left (straight-line 45.9 cm from the base centre)",
+   "tape_bowl_cm": 18.9
+  },
+  {
+   "id": "P09",
+   "tape_xy": [
+    0.4686,
+    0.1363
+   ],
+   "bowl_xy": [
+    0.4793,
+    -0.081
+   ],
+   "from_layout": "20261125-233218",
+   "tape_where": "46.9 cm forward, 13.6 cm left (straight-line 48.8 cm from the base centre)",
+   "bowl_where": "47.9 cm forward, 8.1 cm right (straight-line 48.6 cm from the base centre)",
+   "tape_bowl_cm": 21.8
+  },
+  {
+   "id": "P10",
+   "tape_xy": [
+    0.4666,
+    -0.1489
+   ],
+   "bowl_xy": [
+    0.4773,
+    0.0798
+   ],
+   "from_layout": "20261127-151009",
+   "tape_where": "46.7 cm forward, 14.9 cm right (straight-line 49.0 cm from the base centre)",
+   "bowl_where": "47.7 cm forward, 8.0 cm left (straight-line 48.4 cm from the base centre)",
+   "tape_bowl_cm": 22.9
+  },
+  {
+   "id": "P11",
+   "tape_xy": [
+    0.4311,
+    0.0849
+   ],
+   "bowl_xy": [
+    0.4208,
+    -0.127
+   ],
+   "from_layout": "20261125-234931",
+   "tape_where": "43.1 cm forward, 8.5 cm left (straight-line 43.9 cm from the base centre)",
+   "bowl_where": "42.1 cm forward, 12.7 cm right (straight-line 44.0 cm from the base centre)",
+   "tape_bowl_cm": 21.2
+  },
+  {
+   "id": "P12",
+   "tape_xy": [
+    0.5695,
+    -0.1544
+   ],
+   "bowl_xy": [
+    0.5245,
+    0.0509
+   ],
+   "from_layout": "20261125-204412",
+   "tape_where": "57.0 cm forward, 15.4 cm right (straight-line 59.0 cm from the base centre)",
+   "bowl_where": "52.4 cm forward, 5.1 cm left (straight-line 52.7 cm from the base centre)",
+   "tape_bowl_cm": 21.0
+  },
+  {
+   "id": "P13",
+   "tape_xy": [
+    0.4444,
+    0.0867
+   ],
+   "bowl_xy": [
+    0.5712,
+    -0.1465
+   ],
+   "from_layout": "20261127-153454",
+   "tape_where": "44.4 cm forward, 8.7 cm left (straight-line 45.3 cm from the base centre)",
+   "bowl_where": "57.1 cm forward, 14.6 cm right (straight-line 59.0 cm from the base centre)",
+   "tape_bowl_cm": 26.5
+  },
+  {
+   "id": "P14",
+   "tape_xy": [
+    0.4319,
+    -0.0727
+   ],
+   "bowl_xy": [
+    0.4356,
+    0.119
+   ],
+   "from_layout": "20261125-225311",
+   "tape_where": "43.2 cm forward, 7.3 cm right (straight-line 43.8 cm from the base centre)",
+   "bowl_where": "43.6 cm forward, 11.9 cm left (straight-line 45.2 cm from the base centre)",
+   "tape_bowl_cm": 19.2
+  },
+  {
+   "id": "P15",
+   "tape_xy": [
+    0.4264,
+    0.0797
+   ],
+   "bowl_xy": [
+    0.4289,
+    -0.1122
+   ],
+   "from_layout": "20261125-234819",
+   "tape_where": "42.6 cm forward, 8.0 cm left (straight-line 43.4 cm from the base centre)",
+   "bowl_where": "42.9 cm forward, 11.2 cm right (straight-line 44.3 cm from the base centre)",
+   "tape_bowl_cm": 19.2
+  },
+  {
+   "id": "P16",
+   "tape_xy": [
+    0.4402,
+    -0.1076
+   ],
+   "bowl_xy": [
+    0.4348,
+    0.1243
+   ],
+   "from_layout": "20261125-231439",
+   "tape_where": "44.0 cm forward, 10.8 cm right (straight-line 45.3 cm from the base centre)",
+   "bowl_where": "43.5 cm forward, 12.4 cm left (straight-line 45.2 cm from the base centre)",
+   "tape_bowl_cm": 23.2
+  },
+  {
+   "id": "P17",
+   "tape_xy": [
+    0.4504,
+    0.074
+   ],
+   "bowl_xy": [
+    0.5049,
+    -0.1149
+   ],
+   "from_layout": "20261125-234740",
+   "tape_where": "45.0 cm forward, 7.4 cm left (straight-line 45.6 cm from the base centre)",
+   "bowl_where": "50.5 cm forward, 11.5 cm right (straight-line 51.8 cm from the base centre)",
+   "tape_bowl_cm": 19.7
+  },
+  {
+   "id": "P18",
+   "tape_xy": [
+    0.472,
+    -0.1486
+   ],
+   "bowl_xy": [
+    0.5156,
+    0.0694
+   ],
+   "from_layout": "20261127-151054",
+   "tape_where": "47.2 cm forward, 14.9 cm right (straight-line 49.5 cm from the base centre)",
+   "bowl_where": "51.6 cm forward, 6.9 cm left (straight-line 52.0 cm from the base centre)",
+   "tape_bowl_cm": 22.2
+  },
+  {
+   "id": "P19",
+   "tape_xy": [
+    0.4678,
+    0.053
+   ],
+   "bowl_xy": [
+    0.4756,
+    -0.1583
+   ],
+   "from_layout": "20261125-171123",
+   "tape_where": "46.8 cm forward, 5.3 cm left (straight-line 47.1 cm from the base centre)",
+   "bowl_where": "47.6 cm forward, 15.8 cm right (straight-line 50.1 cm from the base centre)",
+   "tape_bowl_cm": 21.1
+  },
+  {
+   "id": "P20",
+   "tape_xy": [
+    0.5334,
+    -0.1479
+   ],
+   "bowl_xy": [
+    0.5176,
+    0.057
+   ],
+   "from_layout": "20261125-204412",
+   "tape_where": "53.3 cm forward, 14.8 cm right (straight-line 55.4 cm from the base centre)",
+   "bowl_where": "51.8 cm forward, 5.7 cm left (straight-line 52.1 cm from the base centre)",
+   "tape_bowl_cm": 20.5
+  }
+ ]
+}

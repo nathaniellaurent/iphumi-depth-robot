@@ -1,0 +1,5 @@
+fastumi-iph13pro:
+  "iPhone14,2":
+    gripper_transform:
+      tcp_pose_in_arkit_frame: [[1, 0, 0, 0], [0, -0.9397, 0.3420, -0.0612], [0, -0.3420, -0.9397, -0.1605], [0, 0, 0, 1]]
+      artag_z_distance_from_ultrawide: 0.085

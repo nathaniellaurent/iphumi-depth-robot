@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grasp height investigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141413);--ink:light-dark(#111110,#f0efec);--ink2:light-dark(#52514e,#c3c2b7);--muted:light-dark(#6b6a66,#a3a29b);
+--rule:light-dark(#e4e3df,#34332f);--soft:light-dark(#f5f5f3,#1d1d1b);--accent:light-dark(#2a78d6,#3987e5);--support:light-dark(#eb6834,#d95926);
+--neutral:light-dark(#8d8c87,#77766f);--band:light-dark(#fbe7dd,#3a2a22)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(32px,5.2vw,48px);line-height:1.08;margin:0 0 18px;font-weight:700;letter-spacing:-0.01em}
+h2{font-size:clamp(23px,3vw,29px);line-height:1.2;margin:56px 0 12px;font-weight:650;padding-top:20px;border-top:1px solid var(--rule)}
+h3{font-size:18px;margin:28px 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:72ch}
+.lede{font-size:19px;color:var(--ink);max-width:70ch}
+.kicker{color:var(--muted);font-size:14px;margin-bottom:10px}
+.small,figcaption,.note{font-size:14px;color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:26px 0 30px}
+.tile{background:var(--bg);padding:14px 14px 12px}
+.tile .v{font-size:30px;font-weight:650;line-height:1.1}
+.tile .l{font-size:14px;color:var(--ink2);margin-top:6px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:18px 0 26px}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:hidden}
+.chart text{font-family:inherit;fill:var(--ink2);font-size:13px}
+.chart .t1{fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:6px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tw{overflow-x:auto;margin:12px 0 22px;border-top:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;white-space:nowrap}
+th{font-weight:600;color:var(--ink2);font-size:14px}
+td.n,th.n{text-align:right}
+td.wrap{white-space:normal;min-width:180px}
+tr.hl td{background:var(--soft)}
+.chg{color:var(--support);font-weight:600}
+ul{padding-left:20px;margin:0 0 14px;max-width:72ch}
+li{margin:0 0 7px}
+.split{margin:10px 0 6px}
+.split .row{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;align-items:center;margin:8px 0}
+.split .bar{display:flex;height:26px;gap:2px}
+.split .seg{height:100%;border-radius:0;display:flex;align-items:center;padding:0 6px;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden}
+.split .seg:last-child{border-radius:0 4px 4px 0}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pics img{width:100%;height:auto;display:block;border:1px solid var(--rule)}
+@media (max-width:560px){.pics{grid-template-columns:minmax(0,1fr)}}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.45;border:1px solid var(--rule)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);padding:6px 8px;font-size:13px;color:var(--ink);display:none;max-width:240px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">Tape-in-bowl task on the YAM arm. Robot runs of 25 Nov 2026, analysed 26 Nov.</div>
+<h1>Grasps work when the gripper closes 41 mm or less above the table. The policies plan most closes higher than that.</h1>
+<p class="lede">We looked at {{n_lab}} robot grasp attempts with no human hand nearby. {{n_lift}} of them picked the tape up. When the gripper was half-closed 41 mm or less above the table, {{rate_half_in}}% of attempts picked the tape up; higher than that, only {{rate_half_out}}%.</p>
+<p class="lede">The failed attempts closed on average {{ex_half}} mm too high. About {{ex_plan}} mm of that was already in the policy's plan. The other {{ex_exec}} mm came from the arm, which stays a little above where it is told to go.</p>
+
+<div class="tiles">
+<div class="tile"><div class="v">{{succ_runs}} / {{runs}}</div><div class="l">runs put the tape in the bowl ({{n_lift}} of {{n_lab}} grasp attempts picked it up)</div></div>
+<div class="tile"><div class="v">&le; {{th_half}} mm</div><div class="l">gripper height at the half-close that works: probably about {{th_half}} mm, somewhere between {{th_half_lo}} and {{th_half_hi}}</div></div>
+<div class="tile"><div class="v">{{M_half}} mm</div><div class="l">typical half-close height of failed attempts; {{L_half}} for successful ones, about {{D_half}} for human demonstrations</div></div>
+<div class="tile"><div class="v">{{ex_plan}} + {{ex_exec}}</div><div class="l">mm too high in failed attempts, on average: from the plan + from the arm</div></div>
+</div>
+
+<p class="note">Words used throughout. <b>Gripper height</b>: height above the table of the gripper's tool point, the point midway between the two fingertips. When the gripper is tilted for a grasp, the fingertips reach 5&ndash;8 mm lower than this point. <b>Half-closed</b>: the gripper opening has shrunk to 50 mm. <b>Picked up</b> (or "lifted"): the video shows the tape coming up with the fingers, with no hand nearby in the 2 seconds before. <b>Pick-up rate</b>: the share of attempts that picked the tape up. <b>Plan</b>: the policy outputs a plan for the next 1.6 seconds (32 steps of 50 ms) about every half second. <b>RGB model</b>: a policy that sees only the colour camera; <b>depth model</b>: one that also sees the phone's depth image. <b>Denoising steps</b>: how many refinement passes the policy makes to produce each plan. Statistics: <b>typical</b> = the median (middle value); <b>low / high</b> = 10% of cases fall below the low value and 10% above the high one.</p>
+
+<figure>
+<p>How often a grasp picked the tape up, by how high the gripper was when it half-closed. Below about 41 mm, roughly 4 in 10 attempts worked; above it, almost none.</p>
+<div class="chart" id="c-main"></div>
+<div class="legend"><span><i style="background:var(--accent)"></i>share of attempts that picked the tape up (bar); vertical line: the likely range of that share</span><span><i style="background:var(--band)"></i>where the cut-off probably lies</span></div>
+<figcaption>Each bar is a 10&ndash;20 mm height range; the numbers are attempts that worked / all attempts in that range. Below the chart: where each group of attempts half-closed (dot: the typical value; line: the middle half of attempts). Heights are measured from the arm's joint angles, with the table at -18.8 mm in the arm's own coordinates. The demonstrations' heights are estimated from how big the tape looks in the camera (section 3) and may be off by about 10 mm.</figcaption>
+</figure>
+
+<h2>1. One run in five worked, and the attempts that worked were low</h2>
+<p>There were 69 runs between 17:06 and 23:52. A run counts as a success when the tape ended in the bowl and no hand touched the tape or the gripper. {{succ_runs}} runs succeeded.</p>
+<p class="note">Note on that count: the per-run table from the earlier analysis marks run 170659 as a failure. Its video shows the tape carried and dropped into the bowl with no hand, and the earlier report counts it as a success, so it is counted here too.</p>
+<p>For single grasp attempts, the three video reviews found 25 attempts that picked the tape up with no hand nearby. {{n_lift}} of them match an attempt in the arm's logs. The 25th (run 204705, step 5272) has no separate attempt in the log. The earlier analysis counted 27: it also kept one attempt with a hand nearby (run 181601, which has no log) and one where a hand was in view but not seen touching (run 230340, attempt 1). Attempts with a hand nearby, or where the video cannot tell what happened, are left out. That leaves {{n_lab}} attempts.</p>
+<p>The table below shows runs and attempts for each setup (policy, phone on the arm, number of denoising steps).</p>
+<div class="tw"><table id="t-runs"></table></div>
+<p class="note">The number of denoising steps was worked out from how long each plan took to compute. The starting pose of the arm changed at the same times as the steps and the phone, so these counts cannot show that one setup is better than another.</p>
+
+<h2>2. Grasps work with the gripper half-closed 41 mm or less above the table</h2>
+<p>We measured the gripper height at four moments of each attempt. Start: the gripper begins to close. Half-close: the opening passes 50 mm. Full close: the opening is within 3 mm of its smallest value. Lowest point: the lowest the gripper went, from the start until 1 s after the full close.</p>
+<p>The table compares successful and failed attempts at these four moments. Successful attempts were lower at every moment.</p>
+<div class="tw"><table id="t-heights"></table></div>
+<p class="note">"Typical" is the median. "Low" and "high" are the 10th and 90th percentiles: 8 in 10 attempts fall between them. Held / empty is a second, independent label from the earlier analysis (blue tape pixels moving with the gripper); it shows the same pattern, less sharply.</p>
+<p>Where is the cut-off? We looked for the one height that best separates "mostly works" from "mostly fails".</p>
+<ul>
+<li>At the half-close: probably about {{th_half}} mm, somewhere between {{th_half_lo}} and {{th_half_hi}} mm.</li>
+<li>At the lowest point: probably about {{th_low}} mm, somewhere between {{th_low_lo}} and {{th_low_hi}} mm.</li>
+<li>With the lowest point at {{th_low}} mm or below, {{k_low_in}} of {{n_low_in}} attempts worked ({{rate_low_in}}%). Above it, {{k_low_out}} of {{n_low_out}} ({{rate_low_out}}%).</li>
+</ul>
+<p>Lower keeps getting better. So treat 41 mm as a ceiling, not a target.</p>
+<p>The next table gives the pick-up rate for each height range.</p>
+<div class="tw"><table id="t-bins"></table></div>
+<figure>
+<p>The same attempts, sorted by the lowest point the gripper reached. Attempts that went down to 30 mm or less worked about 4 times in 10; attempts that stayed above 40 mm almost never worked.</p>
+<div class="chart" id="c-low"></div>
+<figcaption>Bars: share of attempts that picked the tape up. Vertical lines: the likely range of that share. Numbers: attempts that worked / all attempts in that range.</figcaption>
+</figure>
+<p>Two of the robot's own camera frames, taken just before the gripper half-closed: one attempt that worked, one that failed.</p>
+<div class="pics" id="pics"></div>
+<p class="note">Two successful attempts were far higher: run 170659 attempt 4 (lowest point 74 mm) and run 234059 attempt 4 (62 mm, the roll pinched by its top edge and hanging tilted). In both, the roll was not lying flat.</p>
+
+<h3>Where the fingers landed matters too, but it does not explain the height result</h3>
+<p>The video reviews say where the fingers were at the close. Among attempts that got low (lowest point 45 mm or less), only those with the tape's wall between the two fingers worked: {{low_wall_k}} of {{low_wall_n}}. With both fingers inside the hole, 0 of {{low_hole_n}} worked. So aim matters.</p>
+<p>But if we look only at attempts with the wall between the fingers, the height cut-off stays the same ({{wall_low}} mm at the lowest point, {{wall_half}} mm at the half-close). So height matters on its own, not because high attempts were also badly aimed.</p>
+<p>The table shows pick-up rates by where the fingers were.</p>
+<div class="tw"><table id="t-aim"></table></div>
+<p class="note">Finger position is the video reviewers' judgement. A measured sideways distance exists for only 19 attempts (second phone), too few to use here.</p>
+
+<h2>3. Human demonstrations close lower still: about {{D_half}} mm</h2>
+<p><b>The tape.</b> From the second phone's depth images (the only phone whose depth readings are correct), the roll is {{tapeDd}} mm across on the outside and about 82 mm across the hole. Its top is about {{tapeH}} mm above the table; the depth images are coarse at the edge, so this could be anywhere from about 24 to 38 mm. From how wide the tape looks in the robot's photos, the outside diameter comes out at {{tapeD}} mm, which agrees.</p>
+<p><b>How we measured the demonstrations.</b> The demonstrations' depth readings are wrong (about 0.6 m too far), so we cannot see the table directly. Instead we use the tape as a ruler. We know how big it really is. How big it looks in a photo tells us how far away the camera is. The recorded hand-held pose then tells us how high the camera was above the table. We used the 5 photos per demonstration taken nearest to the tape, in the 1.5 s before the gripper half-closed. This worked for {{D_n}} of the 218 demonstrations.</p>
+<p><b>How good is that method?</b> We tried it on the robot's own photos, where the arm's joint angles tell us the true height.</p>
+<ul>
+<li>From the camera heights used for the demonstrations ({{camlo}}&ndash;{{camhi}} mm above the table), the method reads the camera {{bias:1}} mm too high on average ({{bias_n}} photos). The gripper heights for the demonstrations are therefore probably about that much too high.</li>
+<li>Single photos are noisy: on the second phone, 8 in 10 are within {{err2_p10}} to {{err2_p90}} mm ({{err2_n}} photos); on the first phone, {{err1_p10}} to {{err1_p90}} mm ({{err1_n}} photos).</li>
+<li>Close up, just before a robot grasp, the fingers hide part of the tape and the method is worse: gripper heights come out {{vc_second_med:1}} mm too high on the second phone ({{vc_second_n}} attempts) and {{vc_first_med:1}} mm too high on the first ({{vc_first_n}} attempts). For the demonstrations we used the farther photos to avoid this.</li>
+<li>So only the typical value over many demonstrations is usable, and it is good to about 10 mm either way.</li>
+</ul>
+<p><b>Result.</b> Demonstrators half-close the gripper at a typical {{D_half}} mm above the table (8 in 10 between {{D_half_p10}} and {{D_half_p90}} mm). Their lowest point is about {{D_low}} mm. Correcting for the method's {{bias:1}} mm error gives about {{D_half_c}} and {{D_low_c}} mm.</p>
+<p>That is lower than the robot's successful attempts ({{L_half}} mm at the half-close, {{L_low}} mm at the lowest point), and well under the 41 mm ceiling. The earlier replay assumed the right height was 15 mm; demonstrators are close to that. The robot still succeeds up to about 41 mm because its fingers can sometimes grip the upper part of the tape's wall.</p>
+
+<h2>4. The failures come from the plan going too low too little, not from closing too early or from the arm</h2>
+<p>For every attempt we took the policy's plan that was playing when the gripper began to close, and the one playing at the half-close. We compared what was planned with what the arm actually did.</p>
+<p>The table shows the pick-up rate by the height at which the plan put the half-close (out of all attempts with a logged plan). The plan is what the policy chose, before the arm adds its error. Plans to half-close 40 mm or lower worked 16&ndash;29% of the time; higher plans, 3&ndash;6%.</p>
+<div class="tw"><table id="t-plan"></table></div>
+<ul>
+<li><b>How low the plan went decides it.</b> The plan's lowest point was a typical {{pl_low_L}} mm above the table in successful attempts and {{pl_low_N}} mm in failed ones. A difference this size would almost never happen by chance (p {{pl_low_ptxt}}). The planned half-close height: {{pl_half_L}} mm against {{pl_half_N}} mm.</li>
+<li><b>When the plan closed does not decide it.</b> We counted the plan steps between the planned half-close and the plan's lowest point. This count is not distorted by step-to-step noise in the plans. Successful attempts: {{rows_L}} steps; failed: {{rows_N}} (p {{rows_ptxt}}). In the plan that first scheduled the close: {{rows0_L}} against {{rows0_N}} (p {{rows0_ptxt}}). Demonstrations: 3 steps. No real difference.</li>
+<li><b>The arm's error does not decide it.</b> At the half-close the arm was {{exec_L}} mm above the plan in successful attempts and {{exec_N}} mm in failed ones (p {{exec_ptxt}}). Measured against the command sent to the arm: {{trk_L}} against {{trk_N}} mm. The arm is about 9 mm high in both.</li>
+<li><b>The camera viewpoint does not decide it.</b> The photo behind the plan was taken from {{obs_L}} mm above the table for successful attempts and {{obs_N}} mm for failed ones.</li>
+</ul>
+<h3>Of the extra height in failed attempts, three quarters is the plan, one quarter the arm</h3>
+<p>How far above the 41 mm ceiling (31 mm for the lowest point) failed attempts were, split into the part that was already in the plan and the part the arm added.</p>
+<div class="split" id="c-split"></div>
+<p>At the half-close, failed attempts were on average {{ex_half}} mm above the ceiling: {{ex_plan}} mm from the plan and {{ex_exec}} mm from the arm. At the lowest point, {{ex_low}} mm above: {{ex_plan_low}} mm from the plan and {{ex_exec_low}} mm from the arm.</p>
+<p>{{share_plan_high}}% of failed attempts were already planned too high. {{share_plan_ok}}% were planned low enough and the arm then ended up too high.</p>
+<p class="note">So the plan is the main cause. The arm's steady 9 mm matters most when the plan is close to the ceiling. Within the plan, the problem is that it does not go low enough, not that it closes too early.</p>
+
+<h2>5. Fed the robot's own camera frames, no policy plans low enough before a real grasp</h2>
+<p>The replay gives each policy exactly what the robot saw during the real runs (camera frames, depth images where logged, arm state) and records where it plans to close. Nothing moves; we only compare plans. Each group of runs is now compared with the policy that actually ran in it:</p>
+<ul>
+<li><b>Early RGB runs</b> (17:06&ndash;17:12, 5 runs): RGB model at training step 15000, 10 denoising steps.</li>
+<li><b>Depth runs</b> (20:44&ndash;23:41, 53 runs): depth model at training step 15000, given the logged depth images, at each run's own 10, 32 or 64 denoising steps. Run 181441 cannot be replayed: its log kept no depth images.</li>
+<li><b>Late RGB runs</b> (23:45&ndash;23:52, 8 runs): RGB model at training step 30000, 32 denoising steps.</li>
+</ul>
+<p class="note">The comparison replays planned without the robot's leftover plan (the part of the previous plan still playing, which the real runs used to keep plans consistent), with 3 random seeds for RGB models and the Diffusion Policy and 1 seed for the depth models. The check against the logs gave each policy the robot's leftover plan, as in the real runs, with 3 seeds (RGB) or 2 (depth). A seed fixes the random start of a plan.</p>
+
+<h3>Check: does the replay reproduce what the robot did?</h3>
+<p>How far each replayed plan is from the plan the robot actually logged, next to how far two replays with different random seeds are from each other. If the two numbers are about equal, the replay is as close to the log as the policy is to itself.</p>
+<div class="tw"><table id="t-val"></table></div>
+<p>The replays pass. The depth model, given the logged depth images, matches the logs as well as two of its own seeds match each other. The late RGB runs match only at 32 steps: in the first 8 plan steps, the replay at 32 steps is {{v07_32}} mm from the log against a seed-to-seed difference of {{s07_32}} mm; at 10 steps it is {{v07_10}} mm against {{s07_10}} mm. This confirms they really ran at 32 steps.</p>
+
+<h3>Where each policy plans to half-close</h3>
+<p>How high above the table each policy plans to have the gripper half-closed, on the robot's own camera frames. Lower is better: real grasps almost only worked when the gripper half-closed 41 mm or less above the table.</p>
+<p>Two sets of plans are shown. "Any time the gripper is open" uses every plan made while the gripper was open that includes a close. "Last 2 s before a real grasp" uses only plans made in the 2 seconds before the robot really closed, which is what matters. "Planned at 40 mm or lower" is the share of plans that would half-close low enough.</p>
+<div class="tw"><table id="t-rep"></table></div>
+<p class="note">Changed from the first replay, which mixed the early and late RGB runs together: numbers in orange moved by 2 mm or more. The last column gives the first replay's value; a dash means the first replay did not include that model or those runs.</p>
+<ul>
+<li>Any time the gripper is open, the plans half-close at {{e_open_lo}}&ndash;{{e_open_hi}} mm in the early RGB runs, {{l_open_lo}}&ndash;{{l_open_hi}} mm in the late RGB runs, and {{d_open}} mm for the depth model. The first replay's 30&ndash;34 mm was an average of the two RGB groups.</li>
+<li>In the last 2 s before a real grasp, every policy plans the half-close at {{pre_lo}}&ndash;{{pre_hi}} mm. Only {{band_lo}}&ndash;{{band_hi}}% of those plans would close at 40 mm or lower.</li>
+<li>The new RGB models and the slow-motion fine-tunes change the planned height by a few mm. From one plan to the next it varies by 20&ndash;30 mm. None of them fixes the height.</li>
+<li>On the depth runs: {{deptxt}} The new depth model lowers the plan the most, but not enough.</li>
+</ul>
+
+<h3>Each new model against the one that ran, plan by plan</h3>
+<p>For each robot camera frame, the new model's planned height minus the planned height of the model that ran. Negative means the new model plans lower. Frames where both plan a close while the gripper is open.</p>
+<div class="tw"><table id="t-pair"></table></div>
+<figure>
+<p>Pick-up rate by the height at which the robot's own plan put the half-close. Plans at 40 mm or lower worked 16&ndash;29% of the time; higher plans, almost never.</p>
+<div class="chart" id="c-plan"></div>
+<figcaption>Planned height is what the policy chose, before the arm adds its 9 mm. The best cut-off is probably about {{plan_th}} mm, somewhere between {{plan_th_lo}} and {{plan_th_hi}} mm. Bars: share of attempts that picked the tape up; numbers: attempts that worked / all attempts.</figcaption>
+</figure>
+
+<h2>6. Off the robot, the new models follow the demonstrations more closely and more smoothly</h2>
+<p>How far each policy's plans are from what the human did, on 22 demonstrations the models never trained on (episodes 196&ndash;217, 956 starting points, random seed 0). Smaller is better. All 22 come from one session where the demonstrator deliberately missed some grabs.</p>
+<div class="tw"><table id="t-off"></table></div>
+<p>How smooth each policy's plans are, in the steps the robot actually plays, at 10 denoising steps. Smaller is smoother; the human recording sets the floor.</p>
+<div class="tw"><table id="t-smooth"></table></div>
+<p class="note">At 32 denoising steps the plans are about 1.6 times rougher than at 10. The depth slow fine-tune had not been evaluated this way when this page was built.</p>
+
+<h2>7. Verdict</h2>
+<ul>
+<li><b>The right height.</b> Half-close the gripper 41 mm or less above the table; its lowest point should be 31 mm or less. Lower is better still. The 31 mm figure is probably right to within about 5 mm, the 41 mm figure to within about 8 mm. Both rest on only {{n_lift}} successful attempts.</li>
+<li><b>"The robot closes too high" is true.</b> Failed attempts half-closed at a typical {{M_half}} mm and reached down to only {{M_low}} mm. Above the 41 mm ceiling, {{rate_half_out}}% of attempts worked.</li>
+<li><b>Main cause: the plan does not go low enough.</b> Its lowest point was {{pl_low_N}} mm in failed attempts against {{pl_low_L}} mm in successful ones. The arm adds a steady 9 mm on top. When the plan closes does not matter.</li>
+<li><b>No policy fixes it.</b> Fed the robot's own camera frames, every policy (old, new and slow-motion fine-tuned RGB models; the depth model that ran; the new depth model; the depth slow-motion fine-tune; the Diffusion Policy) plans to half-close {{pre_lo}}&ndash;{{pre_hi}} mm above the table in the 2 s before a real grasp. That is too high. The new models lower it by a few mm, the new depth model the most. The earlier 30&ndash;34 mm figure only applies to all plans of the two RGB groups mixed together.</li>
+</ul>
+<h3>What to change next</h3>
+<ul>
+<li>Get the plan to go low enough. The policy needs a reliable sense of how high it is. Fix the demonstrations' depth (it reads about 0.6 m too far), or give the policy another height signal it can trust. Then use this replay to check the plan's lowest point before running the arm.</li>
+<li>Remove the arm's 9 mm. Either command the arm that much lower near the table, or find the cause: log joint torques below 60 mm to tell contact apart from a wrong gravity model.</li>
+<li>Do not close before arriving. Keep the gripper open until the arm is within about 10 mm of the plan's lowest point. This costs nothing when the plan is right.</li>
+<li>Judge future runs by these heights: the share of attempts that half-close at 41 mm or less, reach 31 mm or less, and have the tape's wall between the fingers.</li>
+</ul>
+
+<h2>8. What we could not check</h2>
+<ul>
+<li>The table height (-18.8 mm in the arm's coordinates; middle half of readings -21.8 to -14.9) comes from the second phone's depth, 20:44&ndash;20:56. We assume the table was at the same height in every session. The first phone's depth is too wrong to check this.</li>
+<li>Success labels come from three video reviewers who used different wording. There are only {{n_lift}} successful attempts, so each height range holds few successes and the cut-off is uncertain by several mm.</li>
+<li>The demonstrations' heights rely on how big the tape looks. Single estimates are poor (section 3); only the typical value is usable.</li>
+<li>Finger position is a reviewer's judgement, not a measurement. The tape's height from depth is coarse (24&ndash;38 mm).</li>
+<li>The replay only shows what each policy would plan. It cannot show what the arm would then do.</li>
+</ul>
+
+<h2>Files and commands</h2>
+<p class="small">All under <span class="mono">training/</span>. Per-close table: <span class="mono">outputs/eval/grasp_height/closes_with_plans.csv</span>; band: <span class="mono">success_by_height.csv</span>, <span class="mono">threshold.csv</span>; plan against arm: <span class="mono">plan_vs_execution_by_outcome.csv</span>, <span class="mono">excess_height_split.csv</span>; tape and demonstrations: <span class="mono">tape_calibration.json</span>, <span class="mono">demo_heights.csv</span>; replays: <span class="mono">replay_models.csv</span>, <span class="mono">replay_paired.csv</span>, <span class="mono">replay_validation_*.csv</span>.</p>
+<pre>conda activate vla
+python scripts/11_grasp_height.py closes
+python scripts/11_grasp_height.py stats
+python scripts/11_grasp_height.py timing
+python scripts/11_grasp_height.py tape
+bash scripts/12_replay_gaps.sh rgb32
+SEEDS="0 1" bash scripts/12_replay_gaps.sh depthval
+SEEDS="0" bash scripts/12_replay_gaps.sh depthcmp
+bash scripts/12b_replay_analyze.sh
+python scripts/11_grasp_height.py plans
+python scripts/11_grasp_height.py plot
+python scripts/13_grasp_report_page.py</pre>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+{
+/*DATA*/
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 0) => v === null || v === undefined || Number.isNaN(v) ? '&ndash;' : Number(v).toFixed(d);
+const pct = v => v === null || v === undefined || Number.isNaN(v) ? '&ndash;' : Math.round(100 * v) + '%';
+const tip = document.getElementById('tip');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function table(id, head, rows) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '<thead><tr>' + head.map(h => `<th class="${h[1] ? 'n' : ''}">${h[0]}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="${r.hl ? 'hl' : ''}">` + r.c.map((c, i) => `<td class="${head[i][1] ? 'n' : (head[i][2] ? 'wrap' : '')}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+
+table('t-runs', [['Policy'], ['Phone on the arm'], ['Denoising steps', 1], ['Runs', 1], ['Runs that worked', 1], ['Grasp attempts', 1], ['Attempts that picked up the tape', 1], ['Typical half-close height, mm', 1], ['Typical lowest point, mm', 1]],
+  DATA.runs.map(r => ({c: [esc(r.model), esc(r.phone), esc(r.denoise_steps), r.runs, r.successes, fmt(r.closes), fmt(r.lifted), fmt(r.h_half), fmt(r.h_low)]})));
+
+table('t-heights', [['Moment'], ['Worked: typical', 1], ['low', 1], ['high', 1], ['attempts', 1], ['Failed: typical', 1], ['low', 1], ['high', 1], ['attempts', 1], ['Held / empty: typical', 1], ['Demonstrations: typical', 1], ['low', 1], ['high', 1]],
+  DATA.heights.map(r => ({c: [esc(r.moment), fmt(r.L_median), fmt(r.L_p10), fmt(r.L_p90), fmt(r.L_n), fmt(r.N_median), fmt(r.N_p10), fmt(r.N_p90), fmt(r.N_n), fmt(r.H_median) + ' / ' + fmt(r.E_median), fmt(r.demo_median), fmt(r.demo_p10), fmt(r.demo_p90)]})));
+
+const bh = DATA.bins.filter(b => b.height === 'h_half'), bl = DATA.bins.filter(b => b.height === 'h_low');
+const wl = DATA.binsw.filter(b => b.height === 'h_low');
+table('t-bins', [['Height range, mm'], ['By half-close height: worked / attempts', 1], ['pick-up rate', 1], ['By lowest point: worked / attempts', 1], ['pick-up rate', 1], ['likely range of the rate', 1], ['Wall between fingers only, by lowest point', 1]],
+  bl.map((b, i) => { const h = bh.find(x => x.bin_mm === b.bin_mm) || (i < 2 ? (i === 0 ? bh[0] : null) : null);
+    return {c: [esc(b.bin_mm), h ? `${h.lifted} / ${h.closes}` + (h.bin_mm === '0-30' ? ' (0-30)' : '') : (i === 1 ? '(counted in 0-30)' : ''), h ? pct(h.rate) : '', `${b.lifted} / ${b.closes}`, pct(b.rate), `${pct(b.ci95_lo)}&ndash;${pct(b.ci95_hi)}`, wl[i] ? `${wl[i].lifted} / ${wl[i].closes}` : '']}; }));
+
+table('t-aim', [['Where the fingers were (video)'], ['Attempts', 1], ['Worked', 1], ['Pick-up rate', 1], ['Typical lowest point, mm', 1], ['worked', 1], ['failed', 1]],
+  DATA.aim.map(r => ({c: [esc(r.fingers), r.closes, r.lifted, pct(r.rate), fmt(r.h_low_median), fmt(r.h_low_median_lifted), fmt(r.h_low_median_not)]})));
+
+const P = DATA.planbins.filter(r => r.plan_height === 'p_half_plan_h_half' && r.bin_mm !== 'threshold');
+table('t-plan', [['Planned half-close height, mm'], ['Attempts', 1], ['Worked', 1], ['Pick-up rate', 1], ['Likely range of the rate', 1]],
+  P.map(r => ({c: [esc(r.bin_mm), r.closes, r.lifted, pct(r.rate), `${pct(r.ci95_lo)}&ndash;${pct(r.ci95_hi)}`]})));
+
+table('t-val', [['Runs'], ['Replayed policy'], ['Runs', 1], ['Plans', 1], ['Plan steps 1-8: replay to log, mm', 1], ['seed to seed', 1], ['Steps 9-16: replay to log', 1], ['seed to seed', 1], ['Steps 17-32: replay to log', 1], ['seed to seed', 1], ['Ratio, steps 9-32', 1], ['Gripper opening: replay to log', 1], ['seed to seed', 1]],
+  DATA.val.map(r => ({c: [esc(r.group), esc(r.model), r.runs, r.chunks, fmt(r.v07, 1), fmt(r.s07, 1), fmt(r.v815, 1), fmt(r.s815, 1), fmt(r.v1631, 1), fmt(r.s1631, 1), fmt(r.ratio, 2), fmt(r.vw, 1), fmt(r.sw, 1)]})));
+
+table('t-rep', [['Runs'], ['Which plans'], ['Policy'], ['Plans', 1], ['Planned half-close height, typical mm', 1], ['low', 1], ['high', 1], ['Planned lowest point, typical mm', 1], ['Plan steps from half-close to lowest point', 1], ['Planned at 40 mm or lower', 1], ['First replay, mm', 1]],
+  DATA.rep.map(r => ({hl: /one that ran|from its log/.test(r.model), c: [esc(r.group), esc(r.set === 'all open chunks' ? 'any time the gripper is open' : 'last 2 s before a real grasp'), esc(r.model), r.plans ?? '&ndash;', r.changed ? `<span class="chg">${fmt(r.half)}</span>` : fmt(r.half), fmt(r.p10), fmt(r.p90), fmt(r.low), fmt(r.rows), r.band === null ? '&ndash;' : fmt(r.band) + '%', fmt(r.prev)]})));
+
+table('t-pair', [['Runs'], ['Policy'], ['compared with'], ['Measure'], ['Frames', 1], ['Typical difference', 1], ['low', 1], ['high', 1]],
+  DATA.pair.map(r => ({c: [esc(r.group), esc(r.model), esc(r.minus), esc(r.measure), r.chunks, fmt(r.median, 1), fmt(r.p10, 1), fmt(r.p90, 1)]})));
+
+table('t-off', [['Policy'], ['Error in the steps played, cm', 1], ['Error over the whole plan, cm', 1], ['Sideways from the human path, cm', 1], ['Speed against the human', 1]],
+  DATA.offline.map(r => ({c: [esc(r[0]), fmt(r[1], 2), fmt(r[2], 2), fmt(r[3], 2), fmt(r[4], 2)]})));
+table('t-smooth', [['Policy (10 denoising steps)'], ['Acceleration, mm per step&sup2;', 1], ['Jerk, mm', 1], ['Jump when the next plan takes over, mm', 1]],
+  DATA.smooth.map(r => ({c: [esc(r[0]), fmt(r[1], 1), fmt(r[2], 1), fmt(r[3], 1)]})));
+
+document.getElementById('pics').innerHTML = DATA.pics.map(p => `<figure><img src="${p.uri}" alt="${esc(p.cap)}"><figcaption>${esc(p.cap)}</figcaption></figure>`).join('');
+
+// split bars
+{
+  const s = DATA.split, max = Math.max(s.excess_half, s.plan_half + s.exec_half, s.excess_low, s.plan_low + Math.max(0, s.exec_low));
+  const row = (name, plan, exe) => `<div class="row"><div class="small">${name}<br>plan ${fmt(plan, 1)} + arm ${fmt(exe, 1)} mm</div><div class="bar">` +
+    `<div class="seg" style="width:${100 * plan / max}%;background:var(--accent)" title="plan ${fmt(plan, 1)} mm"></div>` +
+    `<div class="seg" style="width:${100 * Math.max(0, exe) / max}%;background:var(--support)" title="arm ${fmt(exe, 1)} mm"></div></div></div>`;
+  document.getElementById('c-split').innerHTML = row('Half-close', s.plan_half, s.exec_half) + row('Lowest point', s.plan_low, s.exec_low) +
+    `<div class="legend"><span><i style="background:var(--accent)"></i>already in the plan</span><span><i style="background:var(--support)"></i>added by the arm</span></div>`;
+}
+
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; const x = e.pageX + 12, y = e.pageY + 12; tip.style.left = Math.min(x, document.documentElement.clientWidth - 250) + 'px'; tip.style.top = y + 'px'; }
+function hideTip() { tip.style.display = 'none'; }
+
+function bars(el, bins, opts) {
+  const W = el.clientWidth || 600, narrow = W < 520;
+  const lanes = opts.lanes || [], laneH = 40;
+  const m = {l: 44, r: 14, t: 26, b: 40}, ph = narrow ? 200 : 250;
+  const H = m.t + ph + m.b + (lanes.length ? lanes.length * laneH + 40 : 0);
+  const xmax = 120, X = v => m.l + (W - m.l - m.r) * Math.min(v, xmax) / xmax, Y = r => m.t + ph * (1 - r);
+  const edges = bins.map(b => { const [a, c] = b.bin_mm.split('-'); return [parseFloat(a), c === 'up' ? xmax : Math.min(parseFloat(c), xmax)]; });
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(opts.label)}">`;
+  for (const r of [0, .25, .5, .75, 1]) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r)}" y2="${Y(r)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(r) + 4}" text-anchor="end">${r * 100}%</text>`;
+  if (opts.split) s += `<rect x="${X(opts.split.lo)}" y="${m.t}" width="${X(opts.split.hi) - X(opts.split.lo)}" height="${ph}" fill="var(--band)"/>` +
+    `<line x1="${X(opts.split.t)}" x2="${X(opts.split.t)}" y1="${m.t - 6}" y2="${m.t + ph + (lanes.length ? lanes.length * laneH + 40 : 0)}" stroke="var(--support)" stroke-width="2"/>` +
+    `<text class="t1" x="${X(opts.split.t) + 6}" y="${m.t - 10}">likely cut-off ${opts.split.t} mm</text>`;
+  bins.forEach((b, i) => {
+    if (!b.closes) return;
+    const [a, c] = edges[i], x0 = X(a) + 1, x1 = X(c) - 1, y = Y(b.rate || 0), xc = (x0 + x1) / 2;
+    const hgt = Math.max(Y(0) - y, 0.5);
+    s += `<g class="hit" data-t="${esc(`${b.bin_mm} mm: ${b.lifted} of ${b.closes} attempts picked the tape up (${Math.round(100 * b.rate)}%); likely range ${Math.round(100 * b.ci95_lo)}-${Math.round(100 * b.ci95_hi)}%`)}">` +
+      `<rect x="${x0}" y="${m.t}" width="${x1 - x0}" height="${ph}" fill="transparent"/>` +
+      `<path d="M${x0},${Y(0)} V${y + Math.min(4, hgt)} q0,-${Math.min(4, hgt)} ${Math.min(4, hgt)},-${Math.min(4, hgt)} H${x1 - Math.min(4, hgt)} q${Math.min(4, hgt)},0 ${Math.min(4, hgt)},${Math.min(4, hgt)} V${Y(0)} Z" fill="var(--accent)"/>` +
+      `<line x1="${xc}" x2="${xc}" y1="${Y(b.ci95_lo)}" y2="${Y(b.ci95_hi)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+      ((x1 - x0) > 30 ? `<text x="${xc}" y="${Math.min(Y(b.ci95_hi), y) - 6}" text-anchor="middle" class="t1">${b.lifted}/${b.closes}</text>` : '') + `</g>`;
+  });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink2)"/>`;
+  for (let v = 0; v <= xmax; v += 20) s += `<text x="${X(v)}" y="${Y(0) + 16}" text-anchor="middle">${v}</text>`;
+  s += `<text x="${(W + m.l) / 2}" y="${Y(0) + 33}" text-anchor="middle" class="t1">${esc(narrow ? opts.short : opts.xlabel)}</text>`;
+  const col = {demo: 'var(--support)', lift: 'var(--accent)', miss: 'var(--neutral)', plan: 'var(--ink2)'};
+  lanes.forEach((l, i) => {
+    const y = Y(0) + 70 + i * laneH;
+    s += `<g class="hit" data-t="${esc(`${l.name}: typical (median) ${l.median} mm; middle half of cases ${l.q25}-${l.q75} mm; out of ${l.n}`)}"><rect x="${m.l}" y="${y - laneH / 2}" width="${W - m.l - m.r}" height="${laneH}" fill="transparent"/>` +
+      `<line x1="${X(l.q25)}" x2="${X(l.q75)}" y1="${y}" y2="${y}" stroke="${col[l.kind]}" stroke-width="2"/>` +
+      `<circle cx="${X(l.median)}" cy="${y}" r="5" fill="${col[l.kind]}" stroke="var(--bg)" stroke-width="2"/>`;
+    s += `<text x="${m.l}" y="${y - 9}" class="t1">${esc(`${l.name}: ${Math.round(l.median)} mm`)}</text></g>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelectorAll('.hit').forEach(g => { g.addEventListener('mousemove', e => showTip(e, g.dataset.t)); g.addEventListener('mouseleave', hideTip); });
+}
+
+const th = DATA.th;
+const charts = [
+  ['c-main', () => bars(document.getElementById('c-main'), bh, {label: 'Pick-up rate by gripper height when half-closed', xlabel: 'gripper height above the table when half-closed (mm)', short: 'height when half-closed (mm)', lanes: DATA.lanes, split: {t: th.h_half.threshold_mm, lo: th.h_half.boot_p5, hi: th.h_half.boot_p95}})],
+  ['c-low', () => bars(document.getElementById('c-low'), bl, {label: 'Pick-up rate by lowest gripper height', xlabel: 'lowest gripper height during the close (mm)', short: 'lowest gripper height (mm)', split: {t: th.h_low.threshold_mm, lo: th.h_low.boot_p5, hi: th.h_low.boot_p95}})],
+  ['c-plan', () => bars(document.getElementById('c-plan'), P.filter(r => r.bin_mm !== '-100-0'), {label: 'Pick-up rate by planned half-close height', xlabel: 'planned gripper height above the table when half-closed (mm)', short: 'planned half-close height (mm)'})],
+];
+charts.forEach(([id, draw]) => {
+  const el = document.getElementById(id);
+  let w = -1;
+  const go = () => { if (el.clientWidth !== w) { w = el.clientWidth; draw(); } };
+  go();
+  new ResizeObserver(go).observe(el);
+});
+}
+</script>
+</body>
+</html>

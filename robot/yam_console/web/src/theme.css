@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+/*
+  Design tokens: direction B, "Worked Example" (DESIGN.md at the repo root). Components use only these semantic
+  names (bg-field, text-ink-2, border-line, …), never raw colours. Change the look here and in DESIGN.md together.
+*/
+
+:root {
+  color-scheme: light;
+  --bg: oklch(0.99 0 0);
+  --field: oklch(0.965 0.003 48);
+  --figure: oklch(0.97 0.003 48);
+  --ink: oklch(0.19 0.013 48);
+  --ink-hover: oklch(0.3 0.013 48);
+  --ink-2: oklch(0.41 0.014 48);
+  --ink-3: oklch(0.56 0.012 48);
+  --line: oklch(0.19 0.013 48 / 0.1);
+  --line-strong: oklch(0.19 0.013 48 / 0.28);
+  --on-ink: oklch(0.99 0 0);
+  --ghost: oklch(0.19 0.013 48 / 0.18);
+  --ok: oklch(0.52 0.13 150);
+  --warn: oklch(0.7 0.15 72);
+  --warn-ink: oklch(0.5 0.12 65);
+  --warn-tint: oklch(0.95 0.055 88);
+  --fault: oklch(0.53 0.21 27);
+  --stop: oklch(0.53 0.21 27);
+  --on-stop: oklch(0.99 0 0);
+  /* The policy's execution horizon: the one hue that isn't state. Not green / amber / red, so never read as one. */
+  --plan: oklch(0.55 0.15 258);
+  --heat-1: oklch(0.19 0.013 48 / 0.03);
+  --heat-2: oklch(0.19 0.013 48 / 0.06);
+  --heat-3: oklch(0.19 0.013 48 / 0.09);
+  --heat-4: oklch(0.19 0.013 48 / 0.13);
+  --heat-5: oklch(0.19 0.013 48 / 0.17);
+  --grid-cell: oklch(0.19 0.013 48 / 0.07);
+  --grid-section: oklch(0.19 0.013 48 / 0.16);
+  --robot: oklch(0.84 0.006 48);
+  --robot-alt: oklch(0.79 0.007 48);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: oklch(0.14 0.005 250);
+  --field: oklch(0.18 0.006 250);
+  --figure: oklch(0.18 0.006 250);
+  --ink: oklch(0.88 0.01 48);
+  --ink-hover: oklch(0.95 0.008 48);
+  --ink-2: oklch(0.69 0.012 48);
+  --ink-3: oklch(0.58 0.01 48);
+  --line: oklch(0.88 0.01 48 / 0.1);
+  --line-strong: oklch(0.88 0.01 48 / 0.28);
+  --on-ink: oklch(0.14 0.005 250);
+  --ghost: oklch(0.88 0.01 48 / 0.22);
+  --ok: oklch(0.76 0.14 150);
+  --warn: oklch(0.82 0.14 80);
+  --warn-ink: oklch(0.85 0.13 82);
+  --warn-tint: oklch(0.3 0.06 75);
+  --fault: oklch(0.7 0.17 27);
+  --stop: oklch(0.56 0.2 27);
+  --on-stop: oklch(0.99 0 0);
+  --plan: oklch(0.74 0.12 258);
+  --heat-1: oklch(0.88 0.01 48 / 0.04);
+  --heat-2: oklch(0.88 0.01 48 / 0.07);
+  --heat-3: oklch(0.88 0.01 48 / 0.1);
+  --heat-4: oklch(0.88 0.01 48 / 0.14);
+  --heat-5: oklch(0.88 0.01 48 / 0.18);
+  --grid-cell: oklch(0.88 0.01 48 / 0.06);
+  --grid-section: oklch(0.88 0.01 48 / 0.14);
+  --robot: oklch(0.34 0.006 250);
+  --robot-alt: oklch(0.39 0.007 250);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-field: var(--field);
+  --color-figure: var(--figure);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-on-ink: var(--on-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-tint: var(--warn-tint);
+  --color-fault: var(--fault);
+  --color-stop: var(--stop);
+  --color-on-stop: var(--on-stop);
+  --color-plan: var(--plan);
+  --font-sans: Author, -apple-system, system-ui, sans-serif;
+  --font-num: Switzer, -apple-system, system-ui, sans-serif;
+  --font-serif: Newsreader, Georgia, serif;
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-figure: 12px;
+  --radius-popover: 16px;
+  --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Browser surfaces carry the design too: selection, caret, focus, scrollbars. */
+::selection {
+  background: color-mix(in oklch, var(--ink) 16%, transparent);
+}
+input,
+select,
+textarea {
+  caret-color: var(--ink);
+}
+:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+/* Fields show focus on their own border, not as a second ring outside it (Chrome treats a mouse-picked <select>
+   as focus-visible, which drew a double border). */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--ink-2) !important;
+  box-shadow: 0 0 0 3px var(--line);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Numbers are instruments: Switzer, tabular figures, so columns line up. */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Range sliders: a hairline track filled to the value in ink, a small thumb. */
+.slider {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line-strong) var(--fill));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--ink);
+  transition: transform 150ms var(--ease-out-soft);
+}
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--line-strong);
+}
+
+/* KaTeX inherits ink and sits slightly above the surrounding text, like a textbook's display maths. */
+.katex {
+  font-size: 1.1em;
+}
+.tex-display .katex-display {
+  margin: 0;
+  text-align: left;
+}
+.tex-display .katex-display > .katex {
+  text-align: left;
+}

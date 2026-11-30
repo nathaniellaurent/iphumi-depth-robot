@@ -421,3 +421,7 @@ Then open http://localhost:8090. Running a policy on the arm, the model server a
   **[mink](https://github.com/kevinzakka/mink)**.
 - `robot/bridge/portal_fix.py` contains a modified copy of one function from
   **[portal](https://github.com/danijar/portal)** (MIT licence; the notice is in the file).
+
+## Licence
+
+MIT (see [LICENSE](LICENSE)). The submodules in `third_party/` keep their own licences, and `robot/bridge/portal_fix.py` carries portal's MIT notice.

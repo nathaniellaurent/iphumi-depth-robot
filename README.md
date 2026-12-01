@@ -185,7 +185,10 @@ frame and a 1D U-Net that denoises a plan. It has no language input and no depth
   plan 2.2 to 3.4 times smoother. The two changes were made together, so their separate effects are unknown.
 
 <p align="center"><img src="docs/figures/training_curves.png" width="820" alt="Training curves"></p>
-<p align="center"><sub>Training and held-out loss. The pi0 curve is from a local log that stops at about 14,000 of 30,000 steps.</sub></p>
+<p align="center"><sub>Training and held-out loss for six runs, from the logs written on the training machines. Held-out loss
+bottoms out early and then rises for Evo-1 with depth, Diffusion Policy and both pi0 runs (0.04 to 0.11 for pi0). Where
+it was checked (Evo-1 with depth, Diffusion Policy), the offline path error kept falling, so held-out loss was not used
+to pick checkpoints.</sub></p>
 
 ## Rollout system
 

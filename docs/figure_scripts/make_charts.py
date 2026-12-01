@@ -357,10 +357,46 @@ def smooth(v, k=9):
     return np.convolve(np.pad(v, (k // 2, k // 2), mode="edge"), np.ones(k) / k, mode="valid")
 
 
+MODAL_LOGS = REPO / "outputs" / "modal_logs"  # every run's logs, pulled from the Modal volume
+
+
+def modal_metrics(*paths, offsets=None):
+    """metrics.jsonl written on the training machine (exact steps); stages joined end to end."""
+    train, held = [], []
+    for path, off in zip(paths, offsets or [0] * len(paths)):
+        for line in open(path):
+            r = json.loads(line)
+            if r.get("kind") == "train":
+                train.append((off + r["step"], r["loss"]))
+            elif r.get("kind") == "eval":
+                held.append((off + r["step"], r["eval_loss"]))
+    return np.array(train), np.array(held)
+
+
+def trackio_run(prefix, offset=3000):
+    """The shared metrics store the earlier runs logged to (stage 1, then stage 2 shifted by its length)."""
+    import sqlite3
+    db = sqlite3.connect(MODAL_LOGS / "shared_trackio" / "trackio" / "iphumi.db")
+    train, held = [], []
+    for stage, off in (("stage1", 0), ("stage2", offset)):
+        for step, m in db.execute("select step, metrics from metrics where run_name like ? order by step",
+                                  (f"{prefix}_{stage}-%",)):
+            m = json.loads(m)
+            if "train/loss" in m:
+                train.append((off + step, m["train/loss"]))
+            if "eval/eval_loss" in m:
+                held.append((off + step, m["eval/eval_loss"]))
+    return np.array(train), np.array(held)
+
+
 def training_curves():
     logs = REPO / "outputs" / "logs"
     evo_t, evo_h = parse_lerobot(logs / "rowema_rgb_train.log")
-    pi_t, pi_h = parse_lerobot(logs / "speedmix_pi0_rgb_30k.launch.log")
+    evod_t, evod_h = trackio_run("tape-bowl-v3-rowema_pointmap")
+    slow = MODAL_LOGS / "tape-bowl-v3-slow033-every10_pointmap" / "logs"
+    slow_t, slow_h = modal_metrics(slow / "stage1/metrics.jsonl", slow / "stage2/metrics.jsonl", offsets=[0, 3000])
+    pi_t, pi_h = modal_metrics(MODAL_LOGS / "tape-bowl-v3-speedmix-every10_pi0/logs/train/metrics.jsonl")
+    pid_t, pid_h = modal_metrics(MODAL_LOGS / "tape-bowl-v3-speedmix-every10_pi0_pointmap/logs/train/metrics.jsonl")
     dpt, dph = [], []
     for line in open(DP_REPO / "outputs/dp_run1/log.jsonl"):
         r = json.loads(line)
@@ -369,23 +405,28 @@ def training_curves():
         elif "loss" in r and "step" in r and "event" not in r:
             dpt.append((r["step"], r["loss"]))
     dpt, dph = np.array(dpt), np.array(dph)
-    fig, axs = plt.subplots(1, 3, figsize=(11, 3.3))
+    fig, axs = plt.subplots(2, 3, figsize=(11, 6.4))
+    axs = axs.ravel()
     for ax, (title, t, h, col, note) in zip(axs, [
-            ("Evo-1 RGB (3k + 30k steps)", evo_t, evo_h, EVO1, "dotted line: end of the frozen-backbone stage"),
-            ("pi0 RGB (log to 14k of 30k steps)", pi_t, pi_h, PI0, "local log stops part-way"),
-            ("Diffusion Policy (60k steps)", dpt, dph, DP, "")]):
+            ("Evo-1 RGB (3k + 30k steps)", evo_t, evo_h, EVO1, "dotted"),
+            ("Evo-1 + depth (3k + 30k steps)", evod_t, evod_h, EVO1, "dotted"),
+            ("Diffusion Policy (60k steps)", dpt, dph, DP, ""),
+            ("Evo-1 + depth, 0.33x data (3k + 30k)", slow_t, slow_h, EVO1, "dotted"),
+            ("pi0 RGB, speed mix (30k steps)", pi_t, pi_h, PI0, ""),
+            ("pi0 + depth, speed mix (30k steps)", pid_t, pid_h, PI0, "")]):
         ax.plot(t[:, 0] / 1000, smooth(t[:, 1]), color=col, lw=1.6, label="training loss")
         ax.plot(h[:, 0] / 1000, h[:, 1], color=INK, lw=1, ls="--", marker="o", ms=3, label="held-out loss")
         ax.set_yscale("log")
         ax.set_title(title, fontsize=10)
         ax.set_xlabel("Training step (thousands)")
-        if note.startswith("dotted"):
+        if note == "dotted":
             ax.axvline(3, color=INK2, lw=0.8, ls=":")
-        elif note:
-            ax.text(0.98, 0.96, note, transform=ax.transAxes, ha="right", va="top", fontsize=8, color=INK2)
-    axs[0].set_ylabel("Loss (log scale)")
+    for ax in (axs[0], axs[3]):
+        ax.set_ylabel("Loss (log scale)")
     axs[0].legend(loc="upper right")
-    fig.tight_layout(w_pad=2)
+    fig.text(0.5, 0.005, "Dotted line: end of Evo-1's first stage (large parts frozen).", ha="center", fontsize=8,
+             color=INK2)
+    fig.tight_layout(w_pad=2, h_pad=1.5, rect=(0, 0.02, 1, 1))
     save(fig, "training_curves")
 
     # Diffusion Policy: held-out loss rises while the offline error keeps falling
